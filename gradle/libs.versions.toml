@@ -12,6 +12,7 @@ forge = "1.21.10-60.1.15"
 moddev = "2.0.146"
 forgegradle = "7.0.36"
 shadow = "9.6.1"
+log4j = "2.24.3"
 junit = "5.11.4"
 
 [libraries]
@@ -25,6 +26,8 @@ fabric-api = { module = "net.fabricmc.fabric-api:fabric-api", version.ref = "fab
 forge = { module = "net.minecraftforge:forge", version.ref = "forge" }
 junit = { module = "org.junit.jupiter:junit-jupiter", version.ref = "junit" }
 junit-launcher = { module = "org.junit.platform:junit-platform-launcher" }
+log4j-api = { module = "org.apache.logging.log4j:log4j-api", version.ref = "log4j" }
+log4j-core = { module = "org.apache.logging.log4j:log4j-core", version.ref = "log4j" }
 
 [plugins]
 shadow = { id = "com.gradleup.shadow", version.ref = "shadow" }
