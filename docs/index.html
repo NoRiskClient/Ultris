@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>NoRisk Client Server API</title>
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0">
+  <meta name="description" content="Loader- and version-independent server API for the NoRisk Client">
+  <link rel="icon" type="image/png" href="assets/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/docsify-themeable@0/dist/css/theme-simple-dark.css">
+  <style>
+    :root {
+      --ink-0: #0b0c10;
+      --ink-1: #10121a;
+      --ink-2: #13151c;
+      --ink-3: #1a1d27;
+      --line: #232633;
+      --line-strong: #2f3342;
+      --text: #e8eaf0;
+      --text-2: #b4b9c8;
+      --muted: #8d93a6;
+      --cyan: #5ef2ff;
+      --cyan-dim: #3ab8c4;
+      --violet: #a78bfa;
+      --ok: #7ee787;
+
+      --sans: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      --mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+
+      --theme-color: var(--cyan);
+      --base-font-family: var(--sans);
+      --code-font-family: var(--mono);
+      --base-font-size: 15.5px;
+      --base-line-height: 1.6;
+      --base-background-color: var(--ink-0);
+      --base-color: var(--text);
+      --content-max-width: 58em;
+      --emoji-size: 1em;
+
+      --sidebar-width: 17rem;
+      --sidebar-background: var(--ink-1);
+      --sidebar-border-color: var(--line);
+      --sidebar-padding: 0 0 2rem;
+      --sidebar-name-color: var(--text);
+      --sidebar-nav-link-color: var(--text-2);
+      --sidebar-nav-link-color--hover: var(--text);
+      --sidebar-nav-link-color--active: var(--cyan);
+      --sidebar-nav-link-border-color--active: var(--cyan);
+      --sidebar-nav-link-border-width: 0 0 0 2px;
+      --sidebar-nav-link-padding: 0.32em 1.25rem 0.32em calc(1.25rem - 2px);
+      --sidebar-nav-link-font-weight: 400;
+      --sidebar-nav-link-font-weight--active: 500;
+      --sidebar-nav-strong-color: var(--muted);
+      --sidebar-nav-strong-font-size: 0.7em;
+      --sidebar-nav-strong-font-weight: 500;
+      --sidebar-nav-strong-text-transform: uppercase;
+      --sidebar-nav-strong-margin: 1.75em 0 0.4em;
+      --sidebar-nav-strong-padding: 0 1.25rem;
+      --sidebar-nav-pagelink-background: none;
+      --sidebar-toggle-background: var(--ink-1);
+
+      --link-color: var(--cyan);
+      --link-color--hover: #ffffff;
+      --link-text-decoration: none;
+      --link-text-decoration--hover: underline;
+      --heading-color: #ffffff;
+      --heading-font-weight: 600;
+      --heading-h1-font-size: 2rem;
+      --heading-h2-font-size: 1.35rem;
+      --heading-h3-font-size: 1.05rem;
+      --heading-h2-border-width: 0;
+      --heading-h2-margin: 2.6em 0 0.8em;
+      --heading-h3-margin: 2em 0 0.6em;
+      --strong-color: #ffffff;
+      --strong-font-weight: 600;
+      --hr-border: 1px solid var(--line);
+
+      --code-theme-background: var(--ink-2);
+      --code-theme-text: #d6dae6;
+      --code-inline-background: var(--ink-3);
+      --code-inline-color: var(--text);
+      --code-inline-border-radius: 3px;
+      --code-inline-padding: 0.1em 0.35em;
+      --code-block-border-radius: 4px;
+      --code-block-padding: 1.1em 1.25em;
+      --code-font-size: 0.84em;
+      --code-theme-keyword: var(--violet);
+      --code-theme-function: var(--cyan);
+      --code-theme-string: var(--ok);
+      --code-theme-comment: #6c7284;
+      --code-theme-punctuation: #8d93a6;
+      --code-theme-operator: #b4b9c8;
+      --code-theme-tag: var(--violet);
+      --code-theme-selector: var(--cyan);
+      --code-theme-variable: #ffb454;
+      --code-theme-number: #ffb454;
+
+      --table-head-background: transparent;
+      --table-head-border-color: var(--line-strong);
+      --table-cell-border-color: var(--line);
+      --table-cell-border-width: 0 0 1px 0;
+      --table-row-odd-background: transparent;
+      --table-row-even-background: transparent;
+      --table-cell-padding: 0.6em 0.9em 0.6em 0;
+
+      --blockquote-background: transparent;
+      --blockquote-border-color: var(--line-strong);
+      --blockquote-border-width: 0 0 0 2px;
+      --blockquote-color: var(--text-2);
+      --blockquote-padding: 0.2em 0 0.2em 1.2em;
+
+      --notice-tip-border-color: var(--cyan-dim);
+      --notice-tip-background: var(--ink-2);
+      --notice-tip-border-width: 0 0 0 2px;
+      --notice-tip-border-radius: 0 4px 4px 0;
+      --notice-important-border-color: var(--violet);
+      --notice-important-background: var(--ink-2);
+      --notice-important-border-width: 0 0 0 2px;
+      --notice-important-border-radius: 0 4px 4px 0;
+
+      --search-margin: 1rem 1.25rem 0.25rem;
+      --search-input-background-color: var(--ink-0);
+      --search-input-border-color: var(--line);
+      --search-input-border-width: 1px;
+      --search-input-border-radius: 4px;
+      --search-input-color: var(--text);
+      --search-input-placeholder-color: var(--muted);
+      --search-input-font-size: 0.9em;
+      --search-result-heading-color: var(--cyan);
+      --search-result-item-border-color: var(--line);
+      --search-result-keyword-background: rgba(94, 242, 255, 0.18);
+      --search-result-keyword-color: #fff;
+
+      --scrollbar-thumb-background: var(--line-strong);
+      --selection-color: rgba(94, 242, 255, 0.25);
+    }
+
+    body { background: var(--ink-0); -webkit-font-smoothing: antialiased; }
+
+    .sidebar { border-right: 1px solid var(--line); display: flex; flex-direction: column; }
+    .sidebar > h1 { margin: 0; padding: 1.25rem 1.25rem 0.75rem; }
+    .sidebar > h1 .app-name-link { display: flex; align-items: center; gap: 0.7rem; text-decoration: none; color: var(--text); }
+    .sidebar > h1 .app-name-link img { width: 26px; height: 26px; margin: 0; flex: none; border-radius: 0; }
+    .sidebar > h1 .app-name-link span { font-family: var(--mono); font-size: 0.74rem; font-weight: 500; line-height: 1.4; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text); }
+    .sidebar > h1 .app-name-link span b { display: block; color: var(--muted); font-weight: 400; }
+    .sidebar-nav { flex: 1; }
+    .sidebar-footer { order: 99; margin-top: auto; padding: 1.25rem; border-top: 1px solid var(--line); font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.06em; color: var(--muted); display: flex; justify-content: space-between; gap: 1rem; }
+    .sidebar-footer a { color: var(--text-2); }
+    .sidebar-footer a:hover { color: var(--cyan); text-decoration: none; }
+    .sidebar-toggle { background: var(--ink-1); }
+    @media (min-width: 48em) { .sidebar-toggle { display: none; } }
+    .sidebar-nav > ul > li > strong { font-family: var(--mono); letter-spacing: 0.08em; }
+    .sidebar-nav li > a { border-left: 2px solid transparent; }
+    .sidebar-nav li.active > a { border-left-color: var(--cyan); }
+    .sidebar-nav li > a:focus-visible { outline: 2px solid var(--cyan); outline-offset: -2px; }
+
+    .markdown-section { padding-top: 2.5rem; }
+    .markdown-section h1, .markdown-section h2, .markdown-section h3 { letter-spacing: -0.015em; text-wrap: balance; }
+    .markdown-section h1 { font-size: var(--heading-h1-font-size); margin-top: 0; }
+    .markdown-section h2 { padding-top: 1.4em; border-top: 1px solid var(--line); }
+    .markdown-section h1 + h2, .markdown-section h1 + p + h2, .markdown-section .spec + h2 { border-top: 0; padding-top: 0; margin-top: 1.8em; }
+    .markdown-section h2 code, .markdown-section h3 code, .markdown-section h4 code { font-family: var(--mono); font-weight: 500; font-size: 0.9em; background: none; padding: 0; color: #fff; }
+    .markdown-section p, .markdown-section li { max-width: 65ch; }
+    .markdown-section li p { margin: 0.25em 0; }
+    .markdown-section table { display: table; width: 100%; font-size: 0.93em; border-top: 1px solid var(--line-strong); }
+    .markdown-section th { font-family: var(--mono); font-weight: 500; font-size: 0.72em; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+    .markdown-section td:first-child, .markdown-section th:first-child { padding-left: 0; }
+    .markdown-section table td code:not([class*="lang-"]), .markdown-section table th code:not([class*="lang-"]) { font-size: 0.9em; white-space: nowrap; background: transparent; padding: 0; border-radius: 0; color: var(--text); }
+    .markdown-section table td:first-child code:not([class*="lang-"]) { color: var(--cyan); }
+    .markdown-section td, .markdown-section th { vertical-align: top; }
+    .markdown-section .table-wrapper, .markdown-section pre { overflow-x: auto; }
+    .markdown-section pre { border: 1px solid var(--line); box-shadow: none; }
+    .markdown-section pre::after { font-family: var(--mono); font-size: 0.7em; letter-spacing: 0.08em; color: var(--muted); top: auto; bottom: 0.6em; right: 1em; }
+    .markdown-section pre > code { font-variant-ligatures: none; }
+    .markdown-section blockquote p { color: var(--text-2); }
+    .markdown-section .tip, .markdown-section .warn { margin: 1.5em 0; }
+    .markdown-section .tip::before, .markdown-section .warn::before { display: none; }
+    .markdown-section strong { color: #fff; }
+    .markdown-section a code { color: var(--cyan); }
+    .markdown-section img { border-radius: 4px; }
+
+    .badge { display: inline-block; padding: 1px 7px; border-radius: 3px; font-family: var(--mono); font-size: 0.62em; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; vertical-align: middle; margin-left: 0.6em; position: relative; top: -1px; }
+    .badge.s2c { color: var(--cyan); border: 1px solid rgba(94, 242, 255, 0.4); }
+    .badge.c2s { color: var(--violet); border: 1px solid rgba(167, 139, 250, 0.45); }
+
+    .masthead { display: grid; grid-template-columns: 56px 1fr; gap: 1.25rem; align-items: start; margin: 0 0 2rem; }
+    .masthead img { width: 56px; height: 56px; }
+    .masthead .eyebrow { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin: 0 0 0.3rem; }
+    .masthead h1 { margin: 0 0 0.5rem; }
+    .masthead .tagline { color: var(--text-2); margin: 0; max-width: 60ch; font-size: 1.05em; }
+
+    .spec { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; margin: 2rem 0 2.5rem; border: 1px solid var(--line); border-radius: 4px; background: var(--line); overflow: hidden; }
+    .spec > div { padding: 0.9rem 1.1rem; background: var(--ink-1); }
+    @media (max-width: 40em) { .spec { grid-template-columns: repeat(2, 1fr); } }
+    .spec dt { font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin: 0 0 0.35rem; }
+    .spec dd { margin: 0; font-family: var(--mono); font-size: 0.95rem; color: #fff; font-variant-numeric: tabular-nums; }
+    .spec dd small { display: block; color: var(--muted); font-size: 0.78em; margin-top: 0.2em; }
+    .spec dd a { color: var(--text); }
+
+    .docsify-tabs { display: flex; flex-wrap: wrap; margin: 1.5em 0; border: 1px solid var(--line); border-radius: 4px; background: var(--ink-1); overflow: hidden; }
+    .docsify-tabs__tab { position: relative; z-index: 1; margin: 0 0 -1px !important; padding: 0.7em 1.15em !important; font-family: var(--mono) !important; font-size: 0.72rem !important; font-weight: 500 !important; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted) !important; background: transparent !important; border: 0 !important; border-right: 1px solid var(--line) !important; border-bottom: 1px solid transparent !important; border-radius: 0 !important; box-shadow: none !important; cursor: pointer; transition: none; }
+    .docsify-tabs__tab:hover { color: var(--text) !important; }
+    .docsify-tabs__tab:focus-visible { outline: 2px solid var(--cyan); outline-offset: -2px; }
+    .docsify-tabs__tab--active { color: #fff !important; background: var(--ink-2) !important; border-bottom-color: var(--ink-2) !important; box-shadow: inset 0 2px 0 var(--cyan) !important; }
+    .docsify-tabs__content { flex: 1 0 100%; margin: 0 !important; padding: 0 !important; border: 0 !important; border-top: 1px solid var(--line) !important; border-radius: 0 !important; background: var(--ink-2) !important; }
+    .docsify-tabs__content > *:first-child { margin-top: 0; }
+    .docsify-tabs__content > *:last-child { margin-bottom: 0; }
+    .docsify-tabs__content pre { margin: 0; border: 0; border-radius: 0; background: var(--ink-2); }
+    .docsify-tabs__content > p, .docsify-tabs__content > ul { padding: 0 1.25em; }
+    .docsify-copy-code-button { top: 0.55em !important; right: 0.6em !important; padding: 0 !important; background: transparent !important; border-radius: 0 !important; overflow: visible !important; }
+    .docsify-copy-code-button span { display: none; position: static !important; transform: none !important; opacity: 1 !important; transition: none !important; background: var(--ink-3) !important; border: 1px solid var(--line); border-radius: 3px; padding: 0.3em 0.7em; font: 500 0.7rem var(--mono); letter-spacing: 0.06em; color: var(--text-2); pointer-events: none; }
+    .docsify-copy-code-button .label { display: inline-block; }
+    .docsify-copy-code-button.success .label, .docsify-copy-code-button.error .label { display: none; }
+    .docsify-copy-code-button.success .success { display: inline-block; color: var(--ok); border-color: rgba(126, 231, 135, 0.45); }
+    .docsify-copy-code-button.error .error { display: inline-block; color: #ff7b72; }
+    .docsify-pagination-container { border-top: 1px solid var(--line); margin-top: 4rem; }
+    .pagination-item-label { font-family: var(--mono); font-size: 0.72em; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+    .pagination-item-title { color: var(--text) !important; font-weight: 500; }
+    .pagination-item:hover .pagination-item-title { color: var(--cyan) !important; }
+    .mermaid { background: var(--ink-1); border: 1px solid var(--line); border-radius: 4px; padding: 1.25rem; margin: 1.5em 0; overflow-x: auto; }
+    .github-corner { display: none; }
+    .app-nav { display: none; }
+    .sidebar-nav li > a, .sidebar-nav li > ul { transition: none; }
+    .content { transition: none !important; }
+
+    @media (max-width: 48em) {
+      .masthead { grid-template-columns: 40px 1fr; gap: 0.9rem; }
+      .masthead img { width: 40px; height: 40px; }
+      .markdown-section td code { white-space: normal; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+  </style>
+</head>
+<body>
+  <div id="app">Loading…</div>
+  <script>
+    window.$docsify = {
+      name: '<img src="assets/logo.png" alt=""><span>NoRisk Client<b>Server API</b></span>',
+      nameLink: '#/',
+      loadSidebar: true,
+      subMaxLevel: 3,
+      auto2top: true,
+      relativePath: false,
+      themeColor: '#5ef2ff',
+      search: { placeholder: 'Search', noData: 'No results', depth: 3 },
+      copyCode: { buttonText: 'copy', successText: 'copied' },
+      pagination: { crossChapter: true, crossChapterText: true },
+      tabs: { persist: true, sync: true, theme: 'classic', tabComments: true, tabHeadings: true },
+      mermaidConfig: { querySelector: '.mermaid' },
+      plugins: [
+        function (hook) {
+          hook.mounted(function () {
+            var footer = document.createElement('div');
+            footer.className = 'sidebar-footer';
+            footer.innerHTML = '<span>v1.0.0 · protocol 1</span><a href="https://github.com/NoRiskClient/nrc-serverapi" target="_blank" rel="noopener">GitHub</a>';
+            document.querySelector('.sidebar').appendChild(footer);
+          });
+        }
+      ],
+      markdown: {
+        renderer: {
+          code(code, lang) {
+            if (lang === 'mermaid') return '<div class="mermaid">' + code + '</div>';
+            return this.origin.code.apply(this, arguments);
+          }
+        }
+      }
+    };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/docsify@4/lib/docsify.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/docsify@4/lib/plugins/search.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/docsify-copy-code@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/docsify-tabs@1"></script>
+  <script src="https://cdn.jsdelivr.net/npm/docsify-pagination@2/dist/docsify-pagination.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1/components/prism-java.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1/components/prism-kotlin.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1/components/prism-groovy.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1/components/prism-json.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1/components/prism-yaml.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1/components/prism-bash.min.js"></script>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({
+      startOnLoad: false,
+      theme: 'base',
+      themeVariables: {
+        darkMode: true,
+        fontFamily: 'IBM Plex Sans, sans-serif',
+        fontSize: '14px',
+        background: '#10121a',
+        primaryColor: '#1a1d27',
+        primaryTextColor: '#e8eaf0',
+        primaryBorderColor: '#2f3342',
+        secondaryColor: '#13151c',
+        secondaryBorderColor: '#2f3342',
+        tertiaryColor: '#10121a',
+        tertiaryBorderColor: '#232633',
+        lineColor: '#8d93a6',
+        textColor: '#e8eaf0',
+        clusterBkg: '#10121a',
+        clusterBorder: '#232633',
+        titleColor: '#8d93a6',
+        edgeLabelBackground: '#10121a',
+        noteBkgColor: '#13151c',
+        noteTextColor: '#b4b9c8',
+        noteBorderColor: '#2f3342',
+        actorBkg: '#1a1d27',
+        actorBorder: '#5ef2ff',
+        actorTextColor: '#e8eaf0',
+        actorLineColor: '#232633',
+        signalColor: '#b4b9c8',
+        signalTextColor: '#e8eaf0',
+        labelBoxBkgColor: '#13151c',
+        labelBoxBorderColor: '#2f3342',
+        labelTextColor: '#8d93a6',
+        loopTextColor: '#8d93a6',
+        sequenceNumberColor: '#0b0c10',
+        activationBkgColor: '#1a1d27',
+        activationBorderColor: '#5ef2ff'
+      }
+    });
+    window.mermaid = mermaid;
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/docsify-mermaid@2/dist/docsify-mermaid.js"></script>
+</body>
+</html>

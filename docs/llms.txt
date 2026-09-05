@@ -1,0 +1,31 @@
+# NoRisk Client Server API
+
+> Loader- and version-independent Java library that lets Minecraft servers (Paper, Spigot, Velocity, BungeeCord, Fabric) talk to NoRisk Client players over the plugin-message channel `nrc:server_api` using MessagePack-encoded packets. Protocol version 1, API version 1.0.0.
+
+Key facts:
+- Core module `gg.norisk:nrc-server-api-core` is pure Java 17, no Minecraft dependency. Platform modules implement the two-method `Platform` adapter (`send(UUID, byte[])`, `warn(String)`) and forward three hooks (`handleChannelRegistered`, `handleMessage`, `handleQuit`) into `NoRiskServerApi`.
+- Handshake: client registers channel → server sends `handshake` {protocolVersion, supportedProtocolVersions, apiVersion} → client sends `handshake_response` {protocolVersion, clientVersion, minecraftVersion, loader} → server accepts (NrcPlayer created, onJoin fires) or sends `outdated_protocol` {clientProtocolVersion, serverProtocolVersion, supportedProtocolVersions, message} and ignores the player.
+- Envelope: one MessagePack map `{type: str, id: str|nil, data: map}`. `id` non-nil means request; reply with same `id`. Requests time out after 30 s.
+- Packets (type → Java record): handshake→HandshakePacket, handshake_response→HandshakeResponsePacket, outdated_protocol→OutdatedProtocolPacket, ack→AckPacket, toast→ToastPacket, gamemode→GamemodePacket, module_deactivate→ModuleDeactivatePacket, wheel→WheelPacket, inputbar→InputbarPacket, inputbar_response→InputbarResponsePacket, beacon_beam→BeaconBeamPacket.
+- Public API: `NoRiskServerApi.get()`, `.player(UUID)`, `.players()`, `.on(Class, BiConsumer<NrcPlayer,T>)`, `.onJoin`, `.onQuit`; `NrcPlayer.send(Packet)`, `NrcPlayer.request(Packet, Class<R>) → CompletableFuture<R>`; `PacketRegistry.register(type, Class)` for custom packets.
+- Repo rules: no code comments, no Co-Authored-By lines in commits, every dependency version in gradle/libs.versions.toml.
+
+## Docs
+
+- [Overview](README.md): modules, versions, 60-second example
+- [Getting Started](getting-started.md): install, dependency coordinates, load order, threading
+- [Protocol](protocol.md): versioning scheme, handshake sequence, envelope, type mapping
+- [Packets](packets.md): every packet with fields, types, direction, examples
+- [Java API](api.md): NoRiskServerApi, NrcPlayer, Platform, full plugin example
+- [Platforms](platforms.md): per-platform notes, how to add Forge/NeoForge/etc.
+- [Architecture](architecture.md): why it is loader/version independent, repo layout, build
+- [Implementing a Client](client.md): checklist and wire example for the client side
+
+## Source
+
+- [core](../core/src/main/java/gg/norisk/serverapi): NoRiskServerApi.java, NrcPlayer.java, Platform.java, packet/PacketCodec.java, packet/PacketRegistry.java, packet/s2c/*, packet/c2s/*, packet/model/*
+- [bukkit](../bukkit/src/main/java/gg/norisk/serverapi/bukkit/NrcServerApiBukkit.java)
+- [velocity](../velocity/src/main/java/gg/norisk/serverapi/velocity/NrcServerApiVelocity.java)
+- [bungeecord](../bungeecord/src/main/java/gg/norisk/serverapi/bungeecord/NrcServerApiBungee.java)
+- [fabric](../fabric/src/main/java/gg/norisk/serverapi/fabric/NrcServerApiFabric.java)
+- [tests](../core/src/test/java/gg/norisk/serverapi/NoRiskServerApiTest.java): handshake accept/reject, request/response, dispatch

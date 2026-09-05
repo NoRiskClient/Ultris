@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "nrc-server-api",
+  "version": "${version}",
+  "name": "NoRiskClient Server API",
+  "description": "API to interact with the NoRisk Client.",
+  "authors": ["S42yt", "MrKavatch", "NoRiskClient"],
+  "license": "GPL-3.0",
+  "environment": "server",
+  "entrypoints": {
+    "server": ["gg.norisk.serverapi.fabric.NrcServerApiFabric"]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "fabric-api": "*",
+    "minecraft": ">=1.21.11"
+  }
+}

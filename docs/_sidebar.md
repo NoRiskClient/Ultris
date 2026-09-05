@@ -1,0 +1,14 @@
+- **Start**
+  - [Overview](/)
+  - [Getting Started](getting-started.md)
+- **Protocol**
+  - [Handshake & Wire Format](protocol.md)
+  - [Packets](packets.md)
+- **Server Plugins**
+  - [Java API](api.md)
+  - [Platforms](platforms.md)
+- **Internals**
+  - [Architecture](architecture.md)
+  - [Implementing a Client](client.md)
+- **Machine readable**
+  - <a href="llms.txt" target="_blank">llms.txt</a>
