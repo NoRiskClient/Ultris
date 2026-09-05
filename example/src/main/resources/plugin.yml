@@ -1,0 +1,11 @@
+name: NrcServerApiExample
+version: "${version}"
+main: gg.norisk.serverapi.example.NrcExamplePlugin
+api-version: "1.13"
+depend: [ NoRiskClientServerAPI ]
+authors: [ S42yt, MrKavatch, NoRiskClient ]
+description: Exercises every NoRisk Client server api packet.
+commands:
+  nrcapi:
+    description: Send server api packets to yourself
+    usage: /nrcapi <players|toast|gamemode|modules|wheel|inputbar|beacon|all>

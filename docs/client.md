@@ -1,6 +1,6 @@
 # Implementing a Client
 
-Checklist for the client side (NoRisk Client or any mod that wants to speak the protocol).
+Checklist for the client side (NoRisk Client or any mod that wants to speak the protocol). The reference implementation lives in the NoRisk Client repository under `compat/src/main/kotlin/gg/norisk/compat/serverapi` (protocol, MessagePack codec, handshake, transport per Minecraft version) with the feature handlers in `client/src/main/kotlin/gg/norisk/client/v2/serverapi`.
 
 1. **Register the channel** `nrc:server_api` via `minecraft:register` (`REGISTER` on 1.12 and older) right after login. Nothing happens until you do.
 2. **Wait for `handshake`.** Read `supportedProtocolVersions`. Pick the highest one you implement.
