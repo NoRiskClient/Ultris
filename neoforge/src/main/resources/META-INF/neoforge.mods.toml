@@ -1,0 +1,25 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "GPL-3.0"
+issueTrackerURL = "https://github.com/NoRiskClient/nrc-serverapi/issues"
+
+[[mods]]
+modId = "nrc_server_api"
+version = "${version}"
+displayName = "NoRiskClient Server API"
+authors = "S42yt, MrKavatch, NoRiskClient"
+description = "API to interact with the NoRisk Client."
+
+[[dependencies.nrc_server_api]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.11,)"
+ordering = "NONE"
+side = "SERVER"
+
+[[dependencies.nrc_server_api]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.11,)"
+ordering = "NONE"
+side = "SERVER"

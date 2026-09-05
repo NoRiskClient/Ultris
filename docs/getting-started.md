@@ -9,7 +9,9 @@ Drop the jar for your platform into `plugins/` (or `mods/` on Fabric). It regist
 | Paper / Spigot / any Bukkit fork | `nrc-server-api-bukkit-<version>.jar` |
 | Velocity | `nrc-server-api-velocity-<version>.jar` |
 | BungeeCord / Waterfall | `nrc-server-api-bungeecord-<version>.jar` |
-| Fabric | `nrc-server-api-fabric-<version>.jar` (needs Fabric API) |
+| Fabric 1.21+ | `nrc-server-api-fabric-<version>.jar` (needs Fabric API) |
+| NeoForge 1.21.11+ | `nrc-server-api-neoforge-<version>.jar` |
+| Forge 1.21.10+ | `nrc-server-api-forge-<version>.jar` |
 
 ## 2. Depend on `core`
 
@@ -105,6 +107,16 @@ depends: [ NoRiskClientServerAPI ]
 "depends": { "nrc-server-api": "*" }
 ```
 
+```toml
+# neoforge.mods.toml / mods.toml
+[[dependencies.mymod]]
+modId = "nrc_server_api"
+type = "required"
+versionRange = "[1.0,)"
+ordering = "AFTER"
+side = "SERVER"
+```
+
 ## 3. Use it
 
 ```java
@@ -132,6 +144,7 @@ Handlers run on the thread that delivered the plugin message:
 |---|---|
 | Bukkit | main server thread |
 | Fabric | server thread |
+| NeoForge / Forge | server thread |
 | Velocity | event executor |
 | BungeeCord | netty I/O thread |
 

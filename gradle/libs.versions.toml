@@ -7,6 +7,10 @@ minecraft = "1.21.11"
 fabric-loader = "0.19.5"
 fabric-api = "0.141.6+1.21.11"
 loom = "1.17.20"
+neoforge = "21.11.45"
+forge = "1.21.10-60.1.15"
+moddev = "2.0.146"
+forgegradle = "7.0.36"
 shadow = "9.6.1"
 junit = "5.11.4"
 
@@ -18,9 +22,12 @@ bungeecord = { module = "net.md-5:bungeecord-api", version.ref = "bungeecord" }
 minecraft = { module = "com.mojang:minecraft", version.ref = "minecraft" }
 fabric-loader = { module = "net.fabricmc:fabric-loader", version.ref = "fabric-loader" }
 fabric-api = { module = "net.fabricmc.fabric-api:fabric-api", version.ref = "fabric-api" }
+forge = { module = "net.minecraftforge:forge", version.ref = "forge" }
 junit = { module = "org.junit.jupiter:junit-jupiter", version.ref = "junit" }
 junit-launcher = { module = "org.junit.platform:junit-platform-launcher" }
 
 [plugins]
 shadow = { id = "com.gradleup.shadow", version.ref = "shadow" }
 loom = { id = "fabric-loom", version.ref = "loom" }
+moddev = { id = "net.neoforged.moddev", version.ref = "moddev" }
+forgegradle = { id = "net.minecraftforge.gradle", version.ref = "forgegradle" }

@@ -1,6 +1,6 @@
 # NoRisk Client Server API
 
-> Loader- and version-independent Java library that lets Minecraft servers (Paper, Spigot, Velocity, BungeeCord, Fabric) talk to NoRisk Client players over the plugin-message channel `nrc:server_api` using MessagePack-encoded packets. Protocol version 1, API version 1.0.0.
+> Loader- and version-independent Java library that lets Minecraft servers (Paper, Spigot, Velocity, BungeeCord, Fabric, NeoForge, Forge) talk to NoRisk Client players over the plugin-message channel `nrc:server_api` using MessagePack-encoded packets. Protocol version 1, API version 1.0.0.
 
 Key facts:
 - Core module `gg.norisk:nrc-server-api-core` is pure Java 17, no Minecraft dependency. Platform modules implement the two-method `Platform` adapter (`send(UUID, byte[])`, `warn(String)`) and forward three hooks (`handleChannelRegistered`, `handleMessage`, `handleQuit`) into `NoRiskServerApi`.
@@ -17,7 +17,7 @@ Key facts:
 - [Protocol](protocol.md): versioning scheme, handshake sequence, envelope, type mapping
 - [Packets](packets.md): every packet with fields, types, direction, examples
 - [Java API](api.md): NoRiskServerApi, NrcPlayer, Platform, full plugin example
-- [Platforms](platforms.md): per-platform notes, how to add Forge/NeoForge/etc.
+- [Platforms](platforms.md): per-platform notes, version ranges, five-step guide for adding a platform
 - [Architecture](architecture.md): why it is loader/version independent, repo layout, build
 - [Implementing a Client](client.md): checklist and wire example for the client side
 
@@ -27,5 +27,7 @@ Key facts:
 - [bukkit](../bukkit/src/main/java/gg/norisk/serverapi/bukkit/NrcServerApiBukkit.java)
 - [velocity](../velocity/src/main/java/gg/norisk/serverapi/velocity/NrcServerApiVelocity.java)
 - [bungeecord](../bungeecord/src/main/java/gg/norisk/serverapi/bungeecord/NrcServerApiBungee.java)
-- [fabric](../fabric/src/main/java/gg/norisk/serverapi/fabric/NrcServerApiFabric.java)
+- [fabric](../fabric/src/main/java/gg/norisk/serverapi/fabric/NrcServerApiFabric.java): intermediary-remapped, runs on 1.21+ from one jar
+- [neoforge](../neoforge/src/main/java/gg/norisk/serverapi/neoforge/NrcServerApiNeoForge.java): tick-polls NetworkRegistry.hasChannel because NeoForge has no register event
+- [forge](../forge/src/main/java/gg/norisk/serverapi/forge/NrcServerApiForge.java): same strategy with Channel.isRemotePresent
 - [tests](../core/src/test/java/gg/norisk/serverapi/NoRiskServerApiTest.java): handshake accept/reject, request/response, dispatch

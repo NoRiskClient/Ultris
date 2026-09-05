@@ -1,6 +1,8 @@
 pluginManagement {
     repositories {
         maven("https://maven.fabricmc.net/")
+        maven("https://maven.neoforged.net/releases/")
+        maven("https://maven.minecraftforge.net/")
         gradlePluginPortal()
         mavenCentral()
     }
@@ -12,4 +14,4 @@ plugins {
 
 rootProject.name = "nrc-server-api"
 
-include("core", "bukkit", "velocity", "bungeecord", "fabric")
+include("core", "bukkit", "velocity", "bungeecord", "fabric", "forge", "neoforge")

@@ -3,7 +3,11 @@ plugins {
     `maven-publish`
     alias(libs.plugins.shadow) apply false
     alias(libs.plugins.loom) apply false
+    alias(libs.plugins.moddev) apply false
+    alias(libs.plugins.forgegradle) apply false
 }
+
+val modLoaders = setOf("fabric", "forge", "neoforge")
 
 allprojects {
     group = "gg.norisk"
@@ -21,6 +25,8 @@ subprojects {
         maven("https://repo.papermc.io/repository/maven-public/")
         maven("https://central.sonatype.com/repository/maven-snapshots/")
         maven("https://maven.fabricmc.net/")
+        maven("https://maven.neoforged.net/releases/")
+        maven("https://maven.minecraftforge.net/")
     }
 
     java {
@@ -30,7 +36,7 @@ subprojects {
 
     tasks.withType<JavaCompile>().configureEach {
         options.encoding = "UTF-8"
-        options.release = if (project.name == "fabric") 21 else 17
+        options.release = if (project.name in modLoaders) 21 else 17
     }
 
     base.archivesName = "${rootProject.name}-${project.name}"
@@ -38,7 +44,7 @@ subprojects {
     tasks.withType<ProcessResources>().configureEach {
         val props = mapOf("version" to project.version.toString())
         inputs.properties(props)
-        filesMatching(listOf("*.yml", "*.json")) { expand(props) }
+        filesMatching(listOf("*.yml", "*.json", "META-INF/*.toml")) { expand(props) }
     }
 
     publishing {

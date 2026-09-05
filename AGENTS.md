@@ -4,11 +4,11 @@ Guidance for AI coding agents working in this repository. Humans: read `docs/` i
 
 ## What this is
 
-Server-side library so Minecraft servers can talk to NoRisk Client players. Pure-Java core + thin platform adapters (Bukkit, Velocity, BungeeCord, Fabric). Wire format MessagePack over plugin channel `nrc:server_api`. Protocol version 1, API version 1.0.0. Full protocol and API reference: `docs/llms.txt` (start here), then `docs/protocol.md`, `docs/packets.md`, `docs/api.md`.
+Server-side library so Minecraft servers can talk to NoRisk Client players. Pure-Java core + thin platform adapters (Bukkit, Velocity, BungeeCord, Fabric, NeoForge, Forge). Wire format MessagePack over plugin channel `nrc:server_api`. Protocol version 1, API version 1.0.0. Full protocol and API reference: `docs/llms.txt` (start here), then `docs/protocol.md`, `docs/packets.md`, `docs/api.md`.
 
 ## Hard rules
 
-- **No comments in code.** Names must carry the meaning.
+- **No comments in code.** Names must carry the meaning. Javadoc on public packet records is the one allowed exception.
 - **No `Co-Authored-By` or any co-author trailer in commits.**
 - **Every dependency version goes in `gradle/libs.versions.toml`.** Never inline a version in a build script.
 - Core (`core/`) must not import anything from Minecraft, Bukkit, Velocity, Bungee or Fabric. Platform code goes in its module.
@@ -22,7 +22,9 @@ core/       NoRiskServerApi, NrcPlayer, Platform, packet/{PacketCodec,PacketRegi
 bukkit/     NrcServerApiBukkit          plugin.yml
 velocity/   NrcServerApiVelocity        @Plugin annotation
 bungeecord/ NrcServerApiBungee          bungee.yml
-fabric/     NrcServerApiFabric          fabric.mod.json   (Java 21, MC 1.21.11, mojmap)
+fabric/     NrcServerApiFabric          fabric.mod.json      (Java 21, built on 1.21.11, remapped to intermediary, runs 1.21+)
+neoforge/   NrcServerApiNeoForge        neoforge.mods.toml   (Java 21, NeoForge 21.11, mojmap, tick-polls hasChannel)
+forge/      NrcServerApiForge           mods.toml            (Java 21, Forge 1.21.10, mojmap, tick-polls isRemotePresent)
 docs/       docsify site, plain .md, llms.txt
 ```
 

@@ -17,18 +17,19 @@ flowchart LR
         REG[PacketRegistry]
         PLAT[["Platform<br/>send(uuid, bytes)<br/>warn(msg)"]]
     end
-    subgraph adapters["Platform adapters (~60 lines each)"]
+    subgraph adapters["Platform adapters (one class each)"]
         B[bukkit]
         V[velocity]
         BC[bungeecord]
         F[fabric]
-        X["forge / neoforge / …"]
+        NF[neoforge]
+        FO[forge]
     end
     P1 & P2 --> API
     API --> NP & CODEC & REG
     API -. calls .-> PLAT
-    B & V & BC & F & X -- implements --> PLAT
-    B & V & BC & F & X -- events --> API
+    B & V & BC & F & NF & FO -- implements --> PLAT
+    B & V & BC & F & NF & FO -- events --> API
 ```
 
 ### Loader independence
@@ -39,10 +40,24 @@ flowchart LR
 
 ### Version independence
 
-- The wire format is **MessagePack maps with string keys**, not Minecraft's `FriendlyByteBuf` layout. Vanilla only sees an opaque byte array, so the payload is identical on 1.8.9 and 26.x.
-- No obfuscated Minecraft class is referenced from core. The Bukkit, Velocity and Bungee modules only use their stable public APIs, which have been unchanged for a decade for the parts we need (`registerIncomingPluginChannel`, `sendPluginMessage`, `PlayerRegisterChannelEvent`).
-- The Fabric module is the only one bound to a Minecraft version, because Fabric has no stable plugin-message API across versions. It is 60 lines and compiled per version when needed.
-- Protocol changes are explicit through `PROTOCOL_VERSION` and negotiated in the handshake, so an old client and a new server always know where they stand instead of failing on a broken packet.
+Version independence works at three layers. Each one is independent of the others, so a break in one never spreads.
+
+**1. The wire.** Payloads are MessagePack maps with string keys, not Minecraft's `FriendlyByteBuf` layout. Vanilla only sees an opaque byte array on a named channel. The bytes are identical on 1.8.9 and 26.x.
+
+**2. Core.** No Minecraft class on the classpath. Cannot break on a Minecraft update by construction.
+
+**3. Adapters.** Each adapter is bound to its *platform API*, and how far that reaches depends on the platform:
+
+| Adapter | Bound to | Range from one jar | Why |
+|---|---|---|---|
+| bukkit | Bukkit API | 1.13 to latest | The five calls used have not changed since 1.7. Compiled against 1.20.4 so Java 17 servers still load it. |
+| velocity | Velocity API 3 | all Velocity 3.x | Proxy API, no Minecraft version involved. |
+| bungeecord | Bungee API | all | Proxy API, handles both register tags. |
+| fabric | intermediary names | 1.21 to latest | Loom remaps to intermediary, which survives Mojang renames such as `ResourceLocation` to `Identifier`. Six Minecraft members used, all stable since 1.21. |
+| neoforge | Mojang names | 1.21.11 to latest | NeoForge runs with Mojang names, so a class rename breaks the jar. `Identifier` exists from 1.21.11. |
+| forge | Mojang names | 1.21.10 until the `Identifier` rename lands in Forge | Same as NeoForge, one line to update when it happens. |
+
+The protocol itself is negotiated in the handshake through `PROTOCOL_VERSION` and `SUPPORTED_PROTOCOL_VERSIONS`, so an old client and a new server always know where they stand instead of failing on a broken packet.
 
 ### Why MessagePack
 
@@ -58,7 +73,9 @@ core/        NoRiskServerApi, NrcPlayer, Platform, packet/*      pure Java
 bukkit/      NrcServerApiBukkit + plugin.yml                     shaded jar
 velocity/    NrcServerApiVelocity                                shaded jar
 bungeecord/  NrcServerApiBungee + bungee.yml                     shaded jar
-fabric/      NrcServerApiFabric + fabric.mod.json                remapped, shaded
+fabric/      NrcServerApiFabric + fabric.mod.json                remapped, shaded, 1.21+
+neoforge/    NrcServerApiNeoForge + neoforge.mods.toml           shaded, 1.21.11+
+forge/       NrcServerApiForge + mods.toml                       shaded, 1.21.10+
 docs/        this site (docsify, plain .md)  + llms.txt
 gradle/libs.versions.toml   every dependency version in one place
 ```
@@ -71,4 +88,4 @@ gradle/libs.versions.toml   every dependency version in one place
 ./gradlew publish            # to maven.norisk.gg, needs NORISK_NEXUS_USERNAME / _PASSWORD
 ```
 
-Jars: `bukkit/build/libs/nrc-server-api-bukkit-<v>.jar` (shaded), same for `velocity`, `bungeecord`; Fabric's is `fabric/build/libs/nrc-server-api-fabric-<v>.jar`.
+Jars land in `<module>/build/libs/nrc-server-api-<module>-<v>.jar`. The `-thin` and `-dev-all` variants are intermediate outputs, ship the plain one.
