@@ -1,88 +1,91 @@
-# Java API
+# Core API
 
-Core API classes live in `gg.norisk.serverapi`, and platform-specific developer facades live in their respective platform packages (e.g. `gg.norisk.serverapi.bungeecord`).
+Everything in this page lives in `gg.norisk.serverapi` and works the same on every platform. It deals in UUIDs only. If you write a plugin for one specific platform, the [Platform APIs](platform-apis.md) wrap the same calls with native player types and are usually the better entry point.
+
+## Which API to pick
+
+| You are writing | Use | Player type |
+|---|---|---|
+| A Paper / Spigot plugin | `NoRiskBukkitApi` | `NrcBukkitPlayer` wrapping `org.bukkit.entity.Player` |
+| A Velocity plugin | `NoRiskVelocityApi` | `NrcVelocityPlayer` wrapping `com.velocitypowered.api.proxy.Player` |
+| A BungeeCord plugin | `NoRiskBungeeApi` | `NrcBungeePlayer` wrapping `ProxiedPlayer` |
+| A Fabric mod | `NoRiskFabricApi` | `NrcFabricPlayer` wrapping `ServerPlayer` |
+| A NeoForge mod | `NoRiskNeoForgeApi` | `NrcNeoForgePlayer` wrapping `ServerPlayer` |
+| A Forge mod | `NoRiskForgeApi` | `NrcForgePlayer` wrapping `ServerPlayer` |
+| Shared code across platforms, tests, tooling | `NoRiskServerApi` | `NrcPlayer`, UUID based |
+
+Both layers see the same sessions. A player found through `NoRiskBukkitApi` is the same session `NoRiskServerApi.get().player(uuid)` returns.
 
 ## `NoRiskServerApi`
 
-Public core interface managing client sessions and packet routing.
+The core engine. One instance per server process, created by the platform adapter.
 
 | Method | Description |
 |---|---|
-| `static NoRiskServerApi get()` | The singleton instance. Throws `IllegalStateException` if no platform plugin is loaded. |
-| `static NoRiskServerApi create(Platform)` | Factory method used by platform bootstrap modules to initialize the core engine. |
-| `Optional<NrcPlayer> player(UUID)` | Active player session that completed the handshake. |
-| `boolean isNrcPlayer(UUID)` | Checks if the player is connected and completed the handshake. |
-| `Collection<NrcPlayer> players()` | Unmodifiable live view of all connected NoRisk Client players. |
-| `<T extends Packet> void on(Class<T>, BiConsumer<NrcPlayer, T>)` | Handle incoming packets of a type. Not called for responses that matched a pending request. |
-| `void onJoin(Consumer<NrcPlayer>)` | Fires when a player's handshake is accepted. |
-| `void onQuit(Consumer<NrcPlayer>)` | Fires when a player disconnects. |
+| `static NoRiskServerApi get()` | The running instance. Throws `IllegalStateException` when no platform adapter is loaded. |
+| `static NoRiskServerApi create(Platform)` | Creates the engine. Called once by the platform adapter, never by plugins. |
+| `Optional<NrcPlayer> player(UUID)` | Session of a player whose handshake was accepted. |
+| `boolean isNrcPlayer(UUID)` | Whether that player has an accepted session. |
+| `Collection<NrcPlayer> players()` | Unmodifiable live view of every accepted session. |
+| `<T extends Packet> void on(Class<T>, BiConsumer<NrcPlayer, T>)` | Handle incoming packets of one type. Not called for replies that matched a pending request. |
+| `void onJoin(Consumer<NrcPlayer>)` | Fires once the handshake is accepted. |
+| `void onQuit(Consumer<NrcPlayer>)` | Fires when an accepted player disconnects. |
 
-Platform hooks (called by platform adapters, not third-party plugins):
+Handler exceptions are caught and logged, one failing listener never breaks another.
+
+### Adapter hooks
+
+Called by platform adapters only. Plugins never call these.
 
 | Method | When |
 |---|---|
-| `handleChannelRegistered(UUID)` | Client registered `nrc:server_api` → triggers handshake exchange |
-| `handleMessage(UUID, byte[])` | Plugin message arrived from the client |
-| `handleQuit(UUID)` | Player disconnected from the proxy or server |
+| `handleChannelRegistered(UUID)` | The client registered `nrc:server_api`, the server sends `handshake`. |
+| `handleMessage(UUID, byte[])` | Raw plugin message arrived on the channel. |
+| `handleQuit(UUID)` | Player disconnected. |
 
-Handler exceptions are caught and logged automatically so a failing listener cannot disrupt other handlers or the connection.
+### Constants
+
+| Constant | Value |
+|---|---|
+| `CHANNEL` | `nrc:server_api` |
+| `PROTOCOL_VERSION` | `1` |
+| `SUPPORTED_PROTOCOL_VERSIONS` | `[1]` |
+| `API_VERSION` | `1.0.0` |
+| `REQUEST_TIMEOUT_SECONDS` | `30` |
 
 ## `NrcPlayer`
 
-Core player session representation.
+One accepted session.
 
 | Method | Description |
 |---|---|
-| `UUID uuid()` | Player unique identifier. |
-| `HandshakeResponsePacket handshake()` | Client metadata (client version, Minecraft version, mod loader). |
-| `int protocolVersion()` | Negotiated protocol version for this session. |
-| `void send(Packet)` | Sends a packet to the client asynchronously. |
-| `<R extends Packet> CompletableFuture<R> request(Packet, Class<R>)` | Sends a request packet and returns a future completing with the client's reply. Fails with `TimeoutException` after 30 seconds. |
+| `UUID uuid()` | Player id. |
+| `HandshakeResponsePacket handshake()` | Client version, Minecraft version, mod loader. |
+| `int protocolVersion()` | Protocol negotiated for this session. |
+| `void send(Packet)` | Fire and forget. |
+| `<R extends Packet> CompletableFuture<R> request(Packet, Class<R>)` | Sends with a request id and completes with the reply. Fails with `TimeoutException` after 30 s, or `IllegalStateException` when the reply has another type. |
 
----
+## Packets
 
-## BungeeCord Developer API (`NoRiskBungeeApi`)
+- `Packet`: marker interface. Every packet is a Java record implementing it.
+- `@NrcPacket`: annotation on the record. Without arguments the wire id is derived from the class name (`ModuleDeactivatePacket` becomes `module_deactivate`). Pass `@NrcPacket("myplugin:party_invite")` to set it explicitly.
+- `PacketRegistry.register(Class)`: binds an annotated record to its wire id. Built-in packets are registered on class load.
+- `PacketRegistry.register(String, Class)`: binds an explicit id.
+- `PacketCodec.encode(String requestId, Packet)` / `decode(byte[])`: MessagePack in and out. Only adapters and tests need these.
+- `java.awt.Color` fields serialize as `{r, g, b}`, `Coordinates` as `{x, y, z}`.
 
-BungeeCord plugin developers can use `NoRiskBungeeApi` to work natively with BungeeCord `ProxiedPlayer` instances without needing raw UUID conversions.
+```java
+@NrcPacket("myplugin:party_invite")
+public record PartyInvitePacket(String from, UUID partyId) implements Packet {}
 
-### `NoRiskBungeeApi`
+PacketRegistry.register(PartyInvitePacket.class);
+```
 
-| Method | Description |
-|---|---|
-| `static NoRiskBungeeApi get()` | Singleton instance of the BungeeCord developer API facade. |
-| `Optional<NrcBungeePlayer> player(ProxiedPlayer)` | Looks up the player wrapper by native `ProxiedPlayer`. |
-| `Optional<NrcBungeePlayer> player(UUID)` | Looks up the player wrapper by UUID. |
-| `boolean isNrcPlayer(ProxiedPlayer)` | Checks if the `ProxiedPlayer` is using NoRisk Client. |
-| `boolean isNrcPlayer(UUID)` | Checks if the UUID corresponds to a connected NoRisk Client player. |
-| `Collection<NrcBungeePlayer> players()` | Live collection of all active NoRisk Client players on the proxy. |
-| `<T extends Packet> void on(Class<T>, BiConsumer<NrcBungeePlayer, T>)` | Registers a packet listener receiving `NrcBungeePlayer`. |
-| `void onJoin(Consumer<NrcBungeePlayer>)` | Registers a join callback receiving `NrcBungeePlayer`. |
-| `void onQuit(Consumer<NrcBungeePlayer>)` | Registers a quit callback receiving `NrcBungeePlayer`. |
-
-### `NrcBungeePlayer`
-
-Wraps the core `NrcPlayer` and bridges to BungeeCord's native API:
-
-| Method | Description |
-|---|---|
-| `ProxiedPlayer player()` / `proxiedPlayer()` | Retrieves the underlying BungeeCord `ProxiedPlayer`. |
-| `UUID uuid()` | Player unique identifier. |
-| `HandshakeResponsePacket handshake()` | Client metadata from the handshake. |
-| `int protocolVersion()` | Negotiated protocol version. |
-| `void send(Packet)` | Sends a packet to the player. |
-| `<R extends Packet> CompletableFuture<R> request(Packet, Class<R>)` | Sends a request packet and awaits typed response. |
-
----
-
-## `Packet`, `PacketRegistry`, `PacketCodec`
-
-- `Packet`: Marker interface implemented by Java records.
-- `PacketRegistry.register(String type, Class<? extends Packet>)`: Binds a wire type identifier to a packet record class.
-- `PacketCodec`: Version-aware MessagePack encoder and decoder.
+The full packet reference is in [Packets](packets.md).
 
 ## `Platform`
 
-The outbound SPI implemented by platform adapters:
+The single method an adapter implements so core can talk back to a client:
 
 ```java
 public interface Platform {
@@ -90,54 +93,33 @@ public interface Platform {
 }
 ```
 
-Logging across core subsystems is handled directly via Log4j2 (`@Log4j2`).
+Everything inbound flows through the three adapter hooks above. See [Adding a Platform](adding-a-platform.md).
 
-## Examples
+## Threading
 
-### BungeeCord Example
+Handlers run on the thread that delivered the plugin message. Futures from `request(...)` complete on the thread that delivered the reply.
 
-```java
-public final class MyBungeePlugin extends Plugin {
+| Platform | Thread |
+|---|---|
+| Bukkit | main server thread |
+| Fabric, NeoForge, Forge | server thread |
+| Velocity | event executor |
+| BungeeCord | netty I/O thread |
 
-    @Override
-    public void onEnable() {
-        NoRiskBungeeApi api = NoRiskBungeeApi.get();
+On proxies, hop to the scheduler before touching player or server state.
 
-        api.onJoin(player -> {
-            ProxiedPlayer proxied = player.player();
-            player.send(new ToastPacket(false, "Welcome", "Connected via " + proxied.getServer().getInfo().getName(), true, player.uuid(), ToastType.SUCCESS));
-        });
-
-        api.on(AckPacket.class, (player, ack) -> {
-            getLogger().info(player.player().getName() + " acknowledged request");
-        });
-    }
-}
-```
-
-### Bukkit Example
+## Example with the core API
 
 ```java
-public final class MyPlugin extends JavaPlugin {
+NoRiskServerApi api = NoRiskServerApi.get();
 
-    @Override
-    public void onEnable() {
-        NoRiskServerApi api = NoRiskServerApi.get();
+api.onJoin(player -> {
+    HandshakeResponsePacket meta = player.handshake();
+    log.info(player.uuid() + " joined with NRC " + meta.clientVersion() + " on " + meta.loader());
+    player.send(new GamemodePacket("Lobby"));
+});
 
-        api.onJoin(player -> {
-            player.send(new GamemodePacket("Lobby"));
-            player.send(new ModuleDeactivatePacket(List.of(Module.FULL_BRIGHT)));
-            player.send(new WheelPacket("Spawn", "/spawn"));
-        });
-
-        api.on(AckPacket.class, (player, ack) -> getLogger().info(player.uuid() + " acked"));
-
-        getCommand("nick").setExecutor((sender, cmd, label, args) -> {
-            api.player(((Player) sender).getUniqueId()).ifPresent(player ->
-                player.request(new InputbarPacket("Nickname", "max 16 chars", 16), InputbarResponsePacket.class)
-                      .thenAccept(r -> Bukkit.getScheduler().runTask(this, () -> applyNick(player.uuid(), r))));
-            return true;
-        });
-    }
-}
+api.on(InputbarResponsePacket.class, (player, response) -> {
+    if (!response.canceled()) log.info(player.uuid() + " typed " + response.input());
+});
 ```

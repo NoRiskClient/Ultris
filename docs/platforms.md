@@ -1,50 +1,68 @@
-# Platforms
+# Shipped Adapters
 
-Every platform module connects the host server to the core. It does three things:
+An adapter is the plugin or mod you install on the server. It owns the plugin channel, boots the core engine, exposes the [platform API](platform-apis.md) and forwards three events into core. Every adapter has the same file layout:
 
-1. Registers the `nrc:server_api` plugin channel with the server software.
-2. Calls `NoRiskServerApi.create(platform)` to initialize the core engine (and initializes platform-specific developer facades like `NoRiskBungeeApiImpl.create(api)`).
-3. Forwards three events into core: **channel registered**, **message received**, **player quit**.
-4. Implements the outbound `Platform` SPI (`send(UUID, byte[])`).
+```
+<platform>/
+  NrcServerApi<Platform>          entry point: plugin main class or mod initializer
+  NoRisk<Platform>Api             developer facade, static get()
+  Nrc<Platform>Player             wrapper around NrcPlayer with the native player
+  internal/<Platform>Platform     implements Platform.send(UUID, byte[])
+  internal/NoRisk<Platform>ApiImpl
+  internal/listener/*             channel-registered, message, quit hooks
+```
 
-Core never sees a Minecraft class. The adapter never sees a packet. That boundary is what makes the API portable.
+`internal` packages are not API. Anything outside `internal` is stable.
 
-## Shipped adapters
+## Overview
 
-| Module | Class | Channel-registered hook | Message hook | Quit hook | Lines |
+| Module | Entry point | Facade | Channel-registered hook | Message hook | Quit hook |
 |---|---|---|---|---|---|
-| bukkit | `NrcServerApiBukkit` | `PlayerRegisterChannelEvent` | `PluginMessageListener` | `PlayerQuitEvent` | 55 |
-| velocity | `NrcServerApiVelocity` | `PlayerChannelRegisterEvent` | `PluginMessageEvent` | `DisconnectEvent` | 70 |
-| bungeecord | `NrcServerApiBungee` | `PluginMessageEvent` tag `minecraft:register` / `REGISTER` | `PluginMessageEvent` | `PlayerDisconnectEvent` | 60 |
-| fabric | `NrcServerApiFabric` | `S2CPlayChannelEvents.REGISTER` | `ServerPlayNetworking.registerGlobalReceiver` | `ServerPlayConnectionEvents.DISCONNECT` | 80 |
-| neoforge | `NrcServerApiNeoForge` | tick poll on `NetworkRegistry.hasChannel` | `RegisterPayloadHandlersEvent` registrar | `PlayerLoggedOutEvent` | 110 |
-| forge | `NrcServerApiForge` | tick poll on `Channel.isRemotePresent` | `ChannelBuilder` payload channel | `PlayerLoggedOutEvent` | 115 |
+| bukkit | `NrcServerApiBukkit` | `NoRiskBukkitApi` | `PlayerRegisterChannelEvent` | `IncomingMessageListener` | `PlayerQuitEvent` |
+| velocity | `NrcServerApiVelocity` | `NoRiskVelocityApi` | `PlayerChannelRegisterEvent` | `PluginMessageEvent` | `DisconnectEvent` |
+| bungeecord | `NrcServerApiBungee` | `NoRiskBungeeApi` | `PluginMessageEvent` tag `minecraft:register` or `REGISTER` | `PluginMessageEvent` | `PlayerDisconnectEvent` |
+| fabric | `NrcServerApiFabric` | `NoRiskFabricApi` | `S2CPlayChannelEvents.REGISTER` | `ServerPlayNetworking` receiver | `ServerPlayConnectionEvents.DISCONNECT` |
+| neoforge | `NrcServerApiNeoForge` | `NoRiskNeoForgeApi` | tick poll on `NetworkRegistry.hasChannel` | `RegisterPayloadHandlersEvent` registrar | `PlayerLoggedOutEvent` |
+| forge | `NrcServerApiForge` | `NoRiskForgeApi` | tick poll on `Channel.isRemotePresent` | `ChannelBuilder` payload channel | `PlayerLoggedOutEvent` |
 
-### Bukkit (Paper, Spigot, Purpur, Folia, …)
+## Version ranges
 
-- One jar for every fork. Plugin name `NoRiskClientServerAPI`, `api-version: 1.13`.
-- Compiled against `paper-api 1.20.4` on purpose: the Bukkit calls used have existed since 1.7, and compiling against an older API keeps the jar runnable on Java 17 servers. The same jar runs on 1.21.x and 26.x.
-- Bukkit silently drops `sendPluginMessage` to clients that never registered the channel, so the handshake starts on `PlayerRegisterChannelEvent`, not on join.
-- Messages arrive on the main thread.
+| Adapter | Bound to | Runs on | Why |
+|---|---|---|---|
+| bukkit | Bukkit API | 1.13 to latest, Java 17+ | The calls used exist since 1.7. Compiled against `paper-api 1.20.4` so Java 17 servers still load it. |
+| velocity | Velocity API 3 | every Velocity 3.x | Proxy API, no Minecraft version involved. |
+| bungeecord | Bungee API | every BungeeCord and Waterfall | Proxy API, handles both register tags. |
+| fabric | intermediary names | 1.21 to latest, one jar | Remapped to intermediary at build time, which survives Mojang renames such as `ResourceLocation` to `Identifier`. |
+| neoforge | Mojang names | 1.21.11 to latest | NeoForge runs with Mojang names, a class rename breaks the jar. `Identifier` exists from 1.21.11. |
+| forge | Mojang names | 1.21.10 until Forge adopts the `Identifier` rename | Same as NeoForge, one line to update when it happens. |
 
-### Velocity
+## Bukkit, Paper, Spigot, Purpur, Folia
 
-- Plugin id `nrc-server-api`. Velocity 3.x, Java 17.
-- Client messages are **not** marked handled, so a backend running the Bukkit module still receives them. Run the module on the proxy *or* on the backends, not both, or the client gets two handshakes.
+- Plugin name `NoRiskClientServerAPI`, `api-version: 1.13`, one jar for every fork.
+- Bukkit drops `sendPluginMessage` to clients that never registered the channel, so the handshake starts on `PlayerRegisterChannelEvent`, never on join.
+- `onDisable` unregisters both plugin channels and every listener, so `/reload` works.
+- Handlers run on the main thread.
 
-### BungeeCord / Waterfall
+## Velocity
 
-- Provides the `NoRiskBungeeApi` developer facade and `NrcBungeePlayer` wrapper for native `ProxiedPlayer` operations.
+- Plugin id `nrc-server-api`, Velocity 3.x, Java 17.
+- Client messages are not marked handled. A backend running the Bukkit adapter still receives them. Run the adapter on the proxy or on the backends, not both, or the client gets two handshakes.
+- The channel is unregistered on `ProxyShutdownEvent`.
+
+## BungeeCord, Waterfall
+
 - Handles the modern `minecraft:register` tag and the legacy `REGISTER` tag from 1.12 and older clients.
-- Messages arrive on netty threads.
+- `onDisable` unregisters the channel and the listeners.
+- Handlers run on netty threads.
 
-### Fabric
+## Fabric
 
-- Dedicated server only, needs Fabric API, Minecraft **1.21 and newer** from one jar.
-- Wraps raw bytes in a `RawPayload` `CustomPacketPayload`, registered for both directions with `PayloadTypeRegistry`.
-- Messages arrive on the server thread.
+- Dedicated server only, needs Fabric API, Minecraft 1.21 and newer from one jar.
+- Raw bytes travel in a `RawPayload` registered for both directions with `PayloadTypeRegistry`.
+- `FabricPlatform` tracks the running `MinecraftServer` through `SERVER_STARTING` and `SERVER_STOPPED`, so `send` and `NrcFabricPlayer.player()` are no-ops between server lifetimes.
+- Handlers run on the server thread.
 
-Why one jar covers many versions: Fabric mods are compiled against Mojang names but **remapped to intermediary names** at build time. Intermediary names are stable across Minecraft versions even when Mojang renames a class, so the 1.21.11 rename of `ResourceLocation` to `Identifier` does not affect the shipped jar. The module only touches six Minecraft members, all present since 1.21 with unchanged intermediary names:
+Only six Minecraft members are touched, all stable since 1.21:
 
 | Used | Since |
 |---|---|
@@ -55,121 +73,26 @@ Why one jar covers many versions: Fabric mods are compiled against Mojang names 
 | `ServerPlayer.getUUID()` | forever |
 | Fabric API `networking-api-v1` payload API | 1.20.5 |
 
-If Mojang ever changes one of these methods' signatures, the fix is a second Fabric module for that version range, not a change to core.
+## NeoForge
 
-### NeoForge
+- NeoForge 21.11+ on Minecraft 1.21.11+, dedicated server only, mod id `nrc_server_api`.
+- The payload is registered as `optional()` so vanilla clients without a mod list are accepted.
+- NeoForge has no event for the vanilla `minecraft:register` message. `PlayerListener` remembers each login and polls `NetworkRegistry.hasChannel` once per tick for up to 10 s, then starts the handshake. Players that never register the channel drop out of the poll silently.
+- `NeoForgePlatform.send` checks `hasChannel` again before sending, so a packet to a vanilla client is dropped instead of throwing.
 
-- NeoForge 21.11+ on Minecraft 1.21.11+, dedicated server only. Mod id `nrc_server_api`.
-- Registers the payload as `optional()` so vanilla clients without a NeoForge mod list are accepted.
-- NeoForge exposes no event for the vanilla `minecraft:register` message, so the adapter polls `NetworkRegistry.hasChannel(connection, id)` once per tick for up to 10 s after login and starts the handshake as soon as the channel shows up. Players that never register the channel are dropped from the poll silently.
-- Runs with Mojang names at runtime, so the jar is bound to name stability, not to a version number. `Identifier` is 1.21.11+, hence the minimum.
+## Forge
 
-### Forge
+- MinecraftForge 60+ on Minecraft 1.21.10+, dedicated server only, mod id `nrc_server_api`.
+- `ForgeChannel` builds the optional payload channel. Its handler resolves the core API lazily, because the channel has to exist before the core engine is created.
+- Same tick poll strategy as NeoForge, using `Channel.isRemotePresent`.
 
-- MinecraftForge 60+ on Minecraft 1.21.10+, dedicated server only. Mod id `nrc_server_api`.
-- Same optional-channel and tick-poll strategy as NeoForge, using `Channel.isRemotePresent(connection)`.
-- Forge 1.21.10 still names the class `ResourceLocation`. When Forge moves to a Minecraft version with the `Identifier` rename, this module needs a one-line update and a rebuild.
+## Verifying an adapter by hand
 
-## Adding a platform
+There is no live-server test in the repo. With a NoRisk Client:
 
-Sponge, Minestom, a newer Forge, a custom server: the recipe is the same every time.
+1. Join. The server log shows nothing on success, a `Rejected … unsupported protocol` warning on a protocol mismatch.
+2. From another plugin, `NoRisk<Platform>Api.get().players()` lists the player.
+3. Send a `ToastPacket`, it appears on the client.
+4. Send an `InputbarPacket` through `request`, the reply completes the future.
 
-### 1. Know your platform's primitives
-
-Before writing code, find these in the target API:
-
-| You need | What to look for |
-|---|---|
-| **Send raw bytes on a plugin channel to one player** | `sendPluginMessage`, `sendData`, `CustomPacketPayload`, `PluginMessage` |
-| **Receive raw bytes from one player on that channel** | a plugin message listener or payload handler that gives you the player and the bytes |
-| **Know when the client registered the channel** | an event for `minecraft:register`, or a query like `hasChannel(player)` you can poll after login |
-| **Know when a player left** | disconnect / quit event |
-
-If the platform has no channel-registered event, copy the tick-poll from the NeoForge module: remember the player on login, check the channel query once per tick, give up after 10 s.
-
-### 2. Create the module
-
-```
-myplatform/
-  build.gradle.kts
-  src/main/java/gg/norisk/serverapi/myplatform/NrcServerApiMyPlatform.java
-  src/main/resources/<platform manifest>
-```
-
-`build.gradle.kts`, the same shape as every shipped module:
-
-```kotlin
-plugins {
-    alias(libs.plugins.shadow)
-}
-
-val shade: Configuration by configurations.creating
-
-dependencies {
-    compileOnly(libs.myplatform)
-    api(project(":core"))
-    shade(project(":core"))
-}
-
-tasks.shadowJar {
-    archiveClassifier = ""
-    configurations = listOf(shade)
-    relocate("com.fasterxml.jackson", "gg.norisk.serverapi.libs.jackson")
-    relocate("org.msgpack", "gg.norisk.serverapi.libs.msgpack")
-}
-
-tasks.jar { archiveClassifier = "thin" }
-
-tasks.assemble { dependsOn(tasks.shadowJar) }
-```
-
-Add `myplatform` to `include(...)` in `settings.gradle.kts` and every version to `gradle/libs.versions.toml`. Only `core` goes into the `shade` configuration, never the platform API. Relocating Jackson and MessagePack keeps them from colliding with copies other plugins ship.
-
-### 3. Write the adapter
-
-```java
-public final class NrcServerApiMyPlatform implements Platform {
-
-    private final NoRiskServerApi api = NoRiskServerApi.create(this);
-
-    public void onEnable() {
-        registerChannel(NoRiskServerApi.CHANNEL);
-        onChannelRegistered((player, channel) -> {
-            if (NoRiskServerApi.CHANNEL.equals(channel)) api.handleChannelRegistered(player.uuid());
-        });
-        onPluginMessage((player, channel, bytes) -> {
-            if (NoRiskServerApi.CHANNEL.equals(channel)) api.handleMessage(player.uuid(), bytes);
-        });
-        onQuit(player -> api.handleQuit(player.uuid()));
-    }
-
-    @Override
-    public void send(UUID uuid, byte[] data) {
-        MyPlayer player = server.player(uuid);
-        if (player != null) player.sendPluginMessage(NoRiskServerApi.CHANNEL, data);
-    }
-}
-```
-
-Rules the adapter must keep:
-
-- **Call `create` exactly once** per server process. `NoRiskServerApi.get()` returns that instance to every other plugin.
-- **Never decode bytes yourself.** Hand them to `handleMessage` unchanged. Core validates, decodes, routes and logs malformed input.
-- **Forward `handleChannelRegistered` only for `nrc:server_api`.** Other channels are none of our business.
-- **`send` must be a no-op for offline players**, not an exception. Core may still hold a reference for a few ticks after quit.
-- **Don't buffer, retry or reorder.** The protocol assumes plugin-message ordering.
-
-### 4. Manifest
-
-Declare the plugin/mod with authors `S42yt, MrKavatch, NoRiskClient`, server side only where the platform has the concept, and no dependencies beyond the platform itself.
-
-### 5. Verify
-
-There is no live-server test in the repo, so check by hand with a NoRisk Client:
-
-1. Join. The server log should stay silent (no warning means the handshake was accepted).
-2. From another plugin run `NoRiskServerApi.get().players()` and confirm the player is listed.
-3. Send a `ToastPacket`. It should appear on the client.
-4. Join with an old client build. The server log should show the `Rejected … unsupported protocol` warning once.
-
-Then add a row to the table at the top of this page and a line to `docs/llms.txt`.
+The `example` module in this repo is a Paper plugin with a `/nrcapi` command that sends every packet to the sender.

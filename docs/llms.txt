@@ -3,14 +3,15 @@
 > Loader- and version-independent Java library that lets Minecraft servers (Paper, Spigot, Velocity, BungeeCord, Fabric, NeoForge, Forge) talk to NoRisk Client players over the plugin-message channel `nrc:server_api` using MessagePack-encoded packets. Protocol version 1, API version 1.0.0.
 
 Key facts:
-- Core module `gg.norisk:nrc-server-api-core` is pure Java 17, no Minecraft dependency. Platform modules implement the single-method `Platform` outbound SPI adapter (`send(UUID, byte[])`) and forward three hooks (`handleChannelRegistered`, `handleMessage`, `handleQuit`) into `NoRiskServerApi`.
-- Handshake: client registers channel → server sends `handshake` {protocolVersion, supportedProtocolVersions, apiVersion} → client sends `handshake_response` {protocolVersion, clientVersion, minecraftVersion, loader} → server accepts (NrcPlayer created, onJoin fires) or sends `outdated_protocol` {clientProtocolVersion, serverProtocolVersion, supportedProtocolVersions, message} and rejects the session.
+- Core module `gg.norisk:nrc-server-api-core` is pure Java 17, no Minecraft dependency. `NoRiskServerApi` is the UUID-based engine; platform adapters implement the single-method `Platform` SPI (`send(UUID, byte[])`) and forward three hooks (`handleChannelRegistered`, `handleMessage`, `handleQuit`).
+- Every adapter ships a platform API with native player types, all with the same shape: `NoRiskBukkitApi`/`NrcBukkitPlayer` (org.bukkit Player), `NoRiskVelocityApi`/`NrcVelocityPlayer` (Velocity Player, `player()` returns Optional), `NoRiskBungeeApi`/`NrcBungeePlayer` (ProxiedPlayer), `NoRiskFabricApi`/`NrcFabricPlayer`, `NoRiskNeoForgeApi`/`NrcNeoForgePlayer`, `NoRiskForgeApi`/`NrcForgePlayer` (ServerPlayer). Methods: `static get()`, `player(native|UUID)`, `isNrcPlayer(native|UUID)`, `players()`, `on(Class, BiConsumer)`, `onJoin`, `onQuit`. Wrappers: `player()`, `handle()`, `uuid()`, `handshake()`, `protocolVersion()`, `send(Packet)`, `request(Packet, Class<R>) → CompletableFuture<R>`.
+- Adapter layout: `NrcServerApi<Platform>` entry point, `NoRisk<Platform>Api` facade, `Nrc<Platform>Player` wrapper, `internal/<Platform>Platform`, `internal/NoRisk<Platform>ApiImpl`, `internal/listener/*`. `internal` is not API.
+- Handshake: client registers channel → server sends `handshake` {protocolVersion, supportedProtocolVersions, apiVersion} → client sends `handshake_response` {protocolVersion, clientVersion, minecraftVersion, loader} → server accepts (NrcPlayer created, onJoin fires) or logs a warning and ignores the session.
 - Envelope: one MessagePack map `{type: str, id: str|nil, data: map}`. `id` non-nil means request; reply with same `id`. Requests time out after 30 s.
-- Packets (type → Java record): handshake→HandshakePacket, handshake_response→HandshakeResponsePacket, outdated_protocol→OutdatedProtocolPacket, ack→AckPacket, toast→ToastPacket, gamemode→GamemodePacket, module_deactivate→ModuleDeactivatePacket, wheel→WheelPacket, inputbar→InputbarPacket, inputbar_response→InputbarResponsePacket, beacon_beam→BeaconBeamPacket.
-- Public Core API: `NoRiskServerApi.get()`, `NoRiskServerApi.create(Platform)`, `.player(UUID)`, `.players()`, `.on(Class, BiConsumer<NrcPlayer,T>)`, `.onJoin`, `.onQuit`; `NrcPlayer.send(Packet)`, `NrcPlayer.request(Packet, Class<R>) → CompletableFuture<R>`; `PacketRegistry.register(type, Class)` for custom packets.
-- Platform Developer APIs: BungeeCord module exposes `NoRiskBungeeApi.get()`, `.player(ProxiedPlayer)`, `.isNrcPlayer(ProxiedPlayer)`, `.players()`, `.on(...)`, `.onJoin(...)`, `.onQuit(...)` operating on `NrcBungeePlayer`.
-- Logging: Log4j2 annotations (`@Log4j2`) throughout core subsystems.
-- Repo rules: no code comments, no Co-Authored-By lines in commits, every dependency version in gradle/libs.versions.toml.
+- Packets (type → Java record, all annotated `@NrcPacket`, id derived from class name): handshake→HandshakePacket, handshake_response→HandshakeResponsePacket, ack→AckPacket, toast→ToastPacket(header, content, playerHead, progressBar, playerUUID, toastType), gamemode→GamemodePacket, module_deactivate→ModuleDeactivatePacket, wheel→WheelPacket, inputbar→InputbarPacket, inputbar_response→InputbarResponsePacket, beacon_beam→BeaconBeamPacket(Coordinates coordinates, Dimension dimension, java.awt.Color color). `Color` serializes as `{r,g,b}`, `Coordinates` as `{x,y,z}`.
+- Custom packets: annotate a record with `@NrcPacket("namespace:id")`, call `PacketRegistry.register(Class)`.
+- Core internals: `internal/NoRiskServerApiImpl` composes `SessionManager`, `RequestTracker`, `PacketDispatcher`, `HandshakeHandler`; `PacketCodec` + `ProtocolVersion` for versioned encoding; logging via Log4j2.
+- Repo rules: no code comments (Javadoc on public packet records allowed), no Co-Authored-By lines in commits, every dependency version in gradle/libs.versions.toml, authors S42yt, MrKavatch, NoRiskClient.
 
 ## Docs
 
@@ -18,17 +19,20 @@ Key facts:
 - [Getting Started](getting-started.md): install, dependency coordinates, load order, threading
 - [Protocol](protocol.md): versioning scheme, handshake sequence, envelope, type mapping
 - [Packets](packets.md): every packet with fields, types, direction, examples
-- [Java API](api.md): NoRiskServerApi, NoRiskBungeeApi, NrcPlayer, NrcBungeePlayer, Platform, full examples
-- [Platforms](platforms.md): per-platform notes, version ranges, guide for adding a platform
-- [Architecture](architecture.md): modular subsystem managers, multi-version protocol codec, repo layout, build
+- [Core API](api.md): NoRiskServerApi, NrcPlayer, packets, Platform, threading
+- [Platform APIs](platform-apis.md): NoRisk<Platform>Api and Nrc<Platform>Player for all six platforms with examples
+- [Shipped Adapters](platforms.md): adapter layout, hooks table, version ranges, per-platform notes
+- [Adding a Platform](adding-a-platform.md): seven-step guide with the shared layout
+- [Architecture](architecture.md): subsystem managers, versioned codec, repo layout, build
 - [Implementing a Client](client.md): checklist and wire example for the client side
 
 ## Source
 
-- [core](../core/src/main/java/gg/norisk/serverapi): NoRiskServerApi.java, NrcPlayer.java, Platform.java, internal/* (SessionManager, RequestTracker, PacketDispatcher, HandshakeHandler), packet/*
-- [bukkit](../bukkit/src/main/java/gg/norisk/serverapi/bukkit/NrcServerApiBukkit.java)
-- [velocity](../velocity/src/main/java/gg/norisk/serverapi/velocity/NrcServerApiVelocity.java)
-- [bungeecord](../bungeecord/src/main/java/gg/norisk/serverapi/bungeecord): NoRiskBungeeApi.java, NrcBungeePlayer.java, NrcServerApiBungee.java, internal/*
-- [fabric](../fabric/src/main/java/gg/norisk/serverapi/fabric/NrcServerApiFabric.java): intermediary-remapped, runs on 1.21+ from one jar
-- [neoforge](../neoforge/src/main/java/gg/norisk/serverapi/neoforge/NrcServerApiNeoForge.java): tick-polls NetworkRegistry.hasChannel because NeoForge has no register event
-- [forge](../forge/src/main/java/gg/norisk/serverapi/forge/NrcServerApiForge.java): same strategy with Channel.isRemotePresent
+- [core](../core/src/main/java/gg/norisk/serverapi): NoRiskServerApi.java, NrcPlayer.java, Platform.java, internal/*, packet/*
+- [bukkit](../bukkit/src/main/java/gg/norisk/serverapi/bukkit): NrcServerApiBukkit, NoRiskBukkitApi, NrcBukkitPlayer, internal/*
+- [velocity](../velocity/src/main/java/gg/norisk/serverapi/velocity): NrcServerApiVelocity, NoRiskVelocityApi, NrcVelocityPlayer, internal/*
+- [bungeecord](../bungeecord/src/main/java/gg/norisk/serverapi/bungeecord): NrcServerApiBungee, NoRiskBungeeApi, NrcBungeePlayer, internal/*
+- [fabric](../fabric/src/main/java/gg/norisk/serverapi/fabric): intermediary-remapped, runs on 1.21+ from one jar
+- [neoforge](../neoforge/src/main/java/gg/norisk/serverapi/neoforge): tick-polls NetworkRegistry.hasChannel because NeoForge has no register event
+- [forge](../forge/src/main/java/gg/norisk/serverapi/forge): same strategy with Channel.isRemotePresent
+- [example](../example/src/main/java/gg/norisk/serverapi/example/NrcExamplePlugin.java): Paper plugin, `/nrcapi` sends every packet

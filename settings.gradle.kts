@@ -14,4 +14,4 @@ plugins {
 
 rootProject.name = "nrc-server-api"
 
-include("core", "bungeecord")
+include("core", "bukkit", "velocity", "bungeecord", "fabric", "neoforge", "forge", "example")

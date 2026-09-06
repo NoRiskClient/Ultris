@@ -1,12 +1,23 @@
 package gg.norisk.serverapi.packet;
 
+import gg.norisk.serverapi.packet.c2s.AckPacket;
+import gg.norisk.serverapi.packet.c2s.HandshakeResponsePacket;
+import gg.norisk.serverapi.packet.c2s.InputbarResponsePacket;
+import gg.norisk.serverapi.packet.s2c.BeaconBeamPacket;
+import gg.norisk.serverapi.packet.s2c.GamemodePacket;
+import gg.norisk.serverapi.packet.s2c.HandshakePacket;
+import gg.norisk.serverapi.packet.s2c.InputbarPacket;
+import gg.norisk.serverapi.packet.s2c.ModuleDeactivatePacket;
 import gg.norisk.serverapi.packet.s2c.NrcPacket;
+import gg.norisk.serverapi.packet.s2c.ToastPacket;
+import gg.norisk.serverapi.packet.s2c.WheelPacket;
 
 import java.io.File;
 import java.lang.reflect.Modifier;
 import java.net.URL;
 import java.util.Enumeration;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -17,12 +28,24 @@ public final class PacketRegistry {
     private static final Map<String, Class<? extends Packet>> BY_TYPE = new ConcurrentHashMap<>();
     private static final Map<Class<? extends Packet>, String> BY_CLASS = new ConcurrentHashMap<>();
 
+    private static final List<Class<? extends Packet>> BUILT_IN = List.of(
+            HandshakePacket.class,
+            HandshakeResponsePacket.class,
+            AckPacket.class,
+            ToastPacket.class,
+            GamemodePacket.class,
+            ModuleDeactivatePacket.class,
+            WheelPacket.class,
+            InputbarPacket.class,
+            InputbarResponsePacket.class,
+            BeaconBeamPacket.class
+    );
+
     static {
-        discoverPackets();
+        BUILT_IN.forEach(PacketRegistry::register);
     }
 
-    public static void discoverPackets() {
-        discoverPackets("gg.norisk.serverapi.packet");
+    private PacketRegistry() {
     }
 
     public static void discoverPackets(String packageName) {
@@ -37,8 +60,7 @@ public final class PacketRegistry {
     }
 
     public static void discoverPackets(ClassLoader classLoader, String packageName) {
-        Set<Class<? extends Packet>> classes = findAnnotatedPackets(classLoader, packageName);
-        for (Class<? extends Packet> packetClass : classes) {
+        for (Class<? extends Packet> packetClass : findAnnotatedPackets(classLoader, packageName)) {
             register(packetClass);
         }
     }
@@ -48,8 +70,7 @@ public final class PacketRegistry {
         if (annotation == null) {
             throw new IllegalArgumentException("Packet class " + packetClass.getName() + " is not annotated with @NrcPacket");
         }
-        String type = resolveType(packetClass, annotation);
-        register(type, packetClass);
+        register(resolveType(packetClass, annotation), packetClass);
     }
 
     public static void register(String type, Class<? extends Packet> packetClass) {
@@ -72,11 +93,14 @@ public final class PacketRegistry {
         return type;
     }
 
+    public static Set<String> types() {
+        return Set.copyOf(BY_TYPE.keySet());
+    }
+
     private static Set<Class<? extends Packet>> findAnnotatedPackets(ClassLoader classLoader, String packageName) {
         Set<Class<? extends Packet>> packets = new HashSet<>();
-        String packagePath = packageName.replace('.', '/');
         try {
-            Enumeration<URL> resources = classLoader.getResources(packagePath);
+            Enumeration<URL> resources = classLoader.getResources(packageName.replace('.', '/'));
             while (resources.hasMoreElements()) {
                 URL resource = resources.nextElement();
                 if ("file".equals(resource.getProtocol())) {
@@ -101,8 +125,7 @@ public final class PacketRegistry {
                 scanDirectory(file, packageName + "." + file.getName(), classLoader, packets);
             } else if (file.getName().endsWith(".class")) {
                 String simpleClassName = file.getName().substring(0, file.getName().length() - 6);
-                String className = packageName.isEmpty() ? simpleClassName : packageName + "." + simpleClassName;
-                checkAndAddClass(className, classLoader, packets);
+                checkAndAddClass(packageName.isEmpty() ? simpleClassName : packageName + "." + simpleClassName, classLoader, packets);
             }
         }
     }

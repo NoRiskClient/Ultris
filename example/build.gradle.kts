@@ -1,4 +1,4 @@
 dependencies {
-    compileOnly(project(":core"))
+    compileOnly(project(":bukkit"))
     compileOnly(libs.paper)
 }

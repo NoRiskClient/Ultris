@@ -1,25 +1,25 @@
 # Getting Started
 
-## 1. Install the platform plugin
+## 1. Install the adapter
 
-Drop the jar for your platform into `plugins/` (or `mods/` on Fabric). It registers the `nrc:server_api` channel, runs the handshake and exposes `NoRiskServerApi` to other plugins.
+Drop the jar for your platform into `plugins/` or `mods/`. It registers the `nrc:server_api` channel, runs the handshake and exposes the API to other plugins.
 
-| Platform | Jar |
-|---|---|
-| Paper / Spigot / any Bukkit fork | `nrc-server-api-bukkit-<version>.jar` |
-| Velocity | `nrc-server-api-velocity-<version>.jar` |
-| BungeeCord / Waterfall | `nrc-server-api-bungeecord-<version>.jar` |
-| Fabric 1.21+ | `nrc-server-api-fabric-<version>.jar` (needs Fabric API) |
-| NeoForge 1.21.11+ | `nrc-server-api-neoforge-<version>.jar` |
-| Forge 1.21.10+ | `nrc-server-api-forge-<version>.jar` |
+| Platform | Jar | Needs |
+|---|---|---|
+| Paper, Spigot, any Bukkit fork | `nrc-server-api-bukkit-<version>.jar` | Java 17+ |
+| Velocity 3.x | `nrc-server-api-velocity-<version>.jar` | Java 17+ |
+| BungeeCord, Waterfall | `nrc-server-api-bungeecord-<version>.jar` | Java 17+ |
+| Fabric 1.21+ | `nrc-server-api-fabric-<version>.jar` | Fabric API, Java 21 |
+| NeoForge 1.21.11+ | `nrc-server-api-neoforge-<version>.jar` | Java 21 |
+| Forge 1.21.10+ | `nrc-server-api-forge-<version>.jar` | Java 21 |
 
-## 2. Depend on `core` or platform API
+## 2. Depend on the module for your platform
 
-Only compile against `core` (or the platform module like `bungeecord` if you are writing a BungeeCord plugin). **Never shade it**, the platform plugin already ships it and shares the classes with you.
+Compile against the adapter module of your platform. It pulls `core` in transitively. **Never shade any of it**, the adapter jar already ships and shares the classes.
 
 <!-- tabs:start -->
 
-#### **Gradle (Kotlin DSL) - Core**
+#### **Gradle (Kotlin DSL)**
 
 ```kotlin
 repositories {
@@ -27,19 +27,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly("gg.norisk:nrc-server-api-core:1.0.0")
-}
-```
-
-#### **Gradle (Kotlin DSL) - BungeeCord**
-
-```kotlin
-repositories {
-    maven("https://maven.norisk.gg/repository/norisk-production/")
-}
-
-dependencies {
-    compileOnly("gg.norisk:nrc-server-api-bungeecord:1.0.0")
+    compileOnly("gg.norisk:nrc-server-api-bukkit:1.0.0")
 }
 ```
 
@@ -51,7 +39,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly 'gg.norisk:nrc-server-api-core:1.0.0'
+    compileOnly 'gg.norisk:nrc-server-api-bukkit:1.0.0'
 }
 ```
 
@@ -65,7 +53,7 @@ dependencies {
 
 <dependency>
     <groupId>gg.norisk</groupId>
-    <artifactId>nrc-server-api-core</artifactId>
+    <artifactId>nrc-server-api-bukkit</artifactId>
     <version>1.0.0</version>
     <scope>provided</scope>
 </dependency>
@@ -73,7 +61,9 @@ dependencies {
 
 <!-- tabs:end -->
 
-Declare the load order so the API plugin is enabled before yours:
+Artifact per platform: `nrc-server-api-bukkit`, `nrc-server-api-velocity`, `nrc-server-api-bungeecord`, `nrc-server-api-fabric`, `nrc-server-api-neoforge`, `nrc-server-api-forge`. Platform-neutral code depends on `nrc-server-api-core` only.
+
+## 3. Declare the load order
 
 <!-- tabs:start -->
 
@@ -92,7 +82,7 @@ dependencies:
       join-classpath: true
 ```
 
-#### **plugin.yml (Spigot / Paper)**
+#### **plugin.yml**
 
 ```yaml
 name: MyPlugin
@@ -102,25 +92,27 @@ api-version: "1.13"
 depend: [ NoRiskClientServerAPI ]
 ```
 
-<!-- tabs:end -->
+#### **Velocity**
 
 ```java
-// Velocity
 @Plugin(id = "myplugin", dependencies = { @Dependency(id = "nrc-server-api") })
 ```
 
+#### **bungee.yml**
+
 ```yaml
-# bungee.yml
 depends: [ NoRiskClientServerAPI ]
 ```
 
+#### **fabric.mod.json**
+
 ```json
-// fabric.mod.json
 "depends": { "nrc-server-api": "*" }
 ```
 
+#### **neoforge.mods.toml / mods.toml**
+
 ```toml
-# neoforge.mods.toml / mods.toml
 [[dependencies.mymod]]
 modId = "nrc_server_api"
 type = "required"
@@ -129,51 +121,40 @@ ordering = "AFTER"
 side = "SERVER"
 ```
 
-## 3. Use it
+<!-- tabs:end -->
 
-### Core / Bukkit Example
+## 4. Use the platform API
 
-```java
-NoRiskServerApi api = NoRiskServerApi.get();
-
-api.onJoin(player -> {
-    HandshakeResponsePacket meta = player.handshake();
-    getLogger().info(player.uuid() + " joined with NRC " + meta.clientVersion() + " on " + meta.loader());
-});
-
-api.player(uuid).ifPresent(player -> player.send(new GamemodePacket("Bedwars")));
-
-api.player(uuid).ifPresent(player ->
-    player.request(new InputbarPacket("Team name", "Enter a name", 16), InputbarResponsePacket.class)
-          .thenAccept(response -> { if (!response.canceled()) rename(response.input()); }));
-```
-
-### BungeeCord Example
+Each adapter exposes a `NoRisk<Platform>Api` whose players wrap the native player type. Bukkit shown, the others are in [Platform APIs](platform-apis.md).
 
 ```java
-NoRiskBungeeApi api = NoRiskBungeeApi.get();
+NoRiskBukkitApi api = NoRiskBukkitApi.get();
 
-api.onJoin(player -> {
-    ProxiedPlayer proxied = player.player();
-    getLogger().info(proxied.getName() + " joined with protocol version " + player.protocolVersion());
-    player.send(new ToastPacket(false, "Welcome", "Connected to proxy", true, player.uuid(), ToastType.SUCCESS));
+api.onJoin(nrc -> {
+    Player player = nrc.player();
+    HandshakeResponsePacket meta = nrc.handshake();
+    getLogger().info(player.getName() + " joined with NRC " + meta.clientVersion() + " on " + meta.loader());
+    nrc.send(new GamemodePacket("Bedwars"));
 });
 
-api.player(proxiedPlayer).ifPresent(player -> player.send(new GamemodePacket("Lobby")));
+api.player(player).ifPresent(nrc ->
+    nrc.request(new InputbarPacket("Team name", "Enter a name", 16), InputbarResponsePacket.class)
+       .thenAccept(reply -> { if (!reply.canceled()) rename(reply.input()); }));
 ```
 
-`NoRiskServerApi.get()` and `NoRiskBungeeApi.get()` throw `IllegalStateException` if the platform plugin is missing. Everything you need is in [Java API](api.md).
+Code shared between platforms uses [`NoRiskServerApi`](api.md) instead, which works with UUIDs.
 
-## Threading
+`get()` throws `IllegalStateException` when the adapter is missing or not enabled yet, so call it from `onEnable` or later, never from a static initializer.
 
-Handlers run on the thread that delivered the plugin message:
+## 5. Threading
+
+Handlers run on the thread that delivered the plugin message.
 
 | Platform | Thread |
 |---|---|
 | Bukkit | main server thread |
-| Fabric | server thread |
-| NeoForge / Forge | server thread |
+| Fabric, NeoForge, Forge | server thread |
 | Velocity | event executor |
 | BungeeCord | netty I/O thread |
 
-`request(...)` futures complete on the same thread the response arrived on. Hop to your platform's scheduler before touching game state on proxies.
+`request(...)` futures complete on the thread the reply arrived on. On proxies, hop to the scheduler before touching connection state.

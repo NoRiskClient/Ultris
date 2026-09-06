@@ -2,7 +2,7 @@
 
 Direction legend: <span class="badge s2c">S → C</span> server to client, <span class="badge c2s">C → S</span> client to server.
 
-All Java classes live in `gg.norisk.serverapi.packet.s2c` / `.c2s` / `.model` and are plain records. The `type` column is the wire id in the [envelope](protocol.md#envelope).
+All Java classes live in `gg.norisk.serverapi.packet.s2c` / `.c2s` / `.model`, are plain records and carry `@NrcPacket`. The wire id in the [envelope](protocol.md#envelope) is derived from the class name unless the annotation sets one.
 
 ## Lifecycle
 
@@ -39,15 +39,15 @@ All Java classes live in `gg.norisk.serverapi.packet.s2c` / `.c2s` / `.model` an
 
 | Field | Type | Description |
 |---|---|---|
-| `progressBar` | bool | Show a draining progress bar. |
 | `header` | str | Title line. |
 | `content` | str | Body line. |
 | `playerHead` | bool | Render a player head icon. |
+| `progressBar` | bool | Show a draining progress bar. |
 | `playerUUID` | str (UUID) | Whose head, may be nil. |
 | `toastType` | `INFO` \| `SUCCESS` \| `ERROR` | Colour scheme. |
 
 ```java
-player.send(new ToastPacket(true, "Kill", "You eliminated Steve", true, steveUuid, ToastType.SUCCESS));
+player.send(new ToastPacket("Kill", "You eliminated Steve", true, true, steveUuid, ToastType.SUCCESS));
 ```
 
 ### `gamemode` <span class="badge s2c">S → C</span>
@@ -110,20 +110,25 @@ player.request(new InputbarPacket("Nickname", "Type here", 16), InputbarResponse
 
 `BeaconBeamPacket`: renders a coloured beacon beam at a position in a dimension.
 
-| Field | Type |
-|---|---|
-| `xyz` | `{ x: f64, y: f64, z: f64 }` |
-| `dimension` | `OVERWORLD` \| `NETHER` \| `END` |
-| `color` | `{ r: int, g: int, b: int }` |
+| Field | Java | Wire |
+|---|---|---|
+| `coordinates` | `Coordinates(double x, double y, double z)` | `{ x: f64, y: f64, z: f64 }` |
+| `dimension` | `Dimension` | `"OVERWORLD"` \| `"NETHER"` \| `"END"` |
+| `color` | `java.awt.Color` | `{ r: int, g: int, b: int }` |
+
+```java
+player.send(new BeaconBeamPacket(new Coordinates(100.5, 64, -20.5), Dimension.OVERWORLD, new Color(85, 212, 255)));
+```
 
 ## Registering your own packets
 
-Both server and client must know the type id. Register once, before the first message:
+Both server and client must know the type id. Annotate the record and register it once, before the first message:
 
 ```java
+@NrcPacket("myplugin:party_invite")
 public record PartyInvitePacket(String from, UUID partyId) implements Packet {}
 
-PacketRegistry.register("myplugin:party_invite", PartyInvitePacket.class);
+PacketRegistry.register(PartyInvitePacket.class);
 ```
 
-Namespace custom ids to avoid collisions with future built-in packets.
+Without an argument the id is the snake_case class name minus `Packet`. Namespace custom ids to avoid collisions with future built-in packets.

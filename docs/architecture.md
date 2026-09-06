@@ -7,12 +7,12 @@ The core library **touches nothing from Minecraft**. It depends only on standard
 ```mermaid
 flowchart TD
     subgraph plugins["Your Plugins"]
-        P1[Bungee Plugins]
-        P2[Server Plugins]
+        P1["Platform-specific plugins and mods"]
+        P2["Platform-neutral code"]
     end
 
-    subgraph devapi["Platform Developer APIs"]
-        BungeeAPI["NoRiskBungeeApi<br/>NrcBungeePlayer"]
+    subgraph devapi["Platform APIs"]
+        PAPI["NoRiskBukkitApi · NoRiskVelocityApi · NoRiskBungeeApi<br/>NoRiskFabricApi · NoRiskNeoForgeApi · NoRiskForgeApi"]
     end
 
     subgraph core["nrc-server-api-core (Pure Java 17)"]
@@ -39,8 +39,8 @@ flowchart TD
         FO[forge]
     end
 
-    P1 --> BungeeAPI
-    BungeeAPI --> API & NP
+    P1 --> PAPI
+    PAPI --> API & NP
     P2 --> API
     API --> SESS & REQ & DISP & HAND & CODEC & REG
     API -. calls .-> PLAT
@@ -54,7 +54,7 @@ The core is structured into focused subsystem managers behind the `NoRiskServerA
 - **`SessionManager`**: Manages active `NrcPlayer` instances and join/quit lifecycle listeners safely using thread-safe collections (`ConcurrentHashMap`, `CopyOnWriteArrayList`).
 - **`RequestTracker`**: Coordinates asynchronous request-response correlation IDs and timeouts.
 - **`PacketDispatcher`**: Dispatches canonical packet records to registered listeners with exception isolation.
-- **`HandshakeHandler`**: Governs channel initialization, protocol negotiation, and rejects incompatible clients with `OutdatedProtocolPacket`.
+- **`HandshakeHandler`**: Sends `handshake` when the channel is registered, validates the client's `handshake_response`, and rejects unsupported protocol versions with a log warning.
 - **`VersionedPacketCodec`**: Decodes wire MessagePack envelopes to canonical domain packet records based on the player's negotiated `ProtocolVersion`.
 
 ### Loader independence
@@ -77,7 +77,7 @@ Version independence works at three layers. Each one is independent of the other
 |---|---|---|---|
 | bukkit | Bukkit API | 1.13 to latest | The calls used have not changed since 1.7. Compiled against 1.20.4 so Java 17 servers still load it. |
 | velocity | Velocity API 3 | all Velocity 3.x | Proxy API, no Minecraft version involved. |
-| bungeecord | Bungee API | all | Proxy API, handles both modern and legacy register tags, exposes `NoRiskBungeeApi`. |
+| bungeecord | Bungee API | all | Proxy API, handles both modern and legacy register tags. |
 | fabric | intermediary names | 1.21 to latest | Loom remaps to intermediary, which survives Mojang renames such as `ResourceLocation` to `Identifier`. Six Minecraft members used, all stable since 1.21. |
 | neoforge | Mojang names | 1.21.11 to latest | NeoForge runs with Mojang names, so a class rename breaks the jar. `Identifier` exists from 1.21.11. |
 | forge | Mojang names | 1.21.10 until the `Identifier` rename lands in Forge | Same as NeoForge, one line to update when it happens. |
@@ -95,12 +95,13 @@ The protocol itself is negotiated in the handshake through `PROTOCOL_VERSION` an
 
 ```
 core/        NoRiskServerApi, NrcPlayer, Platform, internal/*, packet/*      pure Java
-bukkit/      NrcServerApiBukkit + plugin.yml                                 shaded jar
-velocity/    NrcServerApiVelocity                                            shaded jar
-bungeecord/  NoRiskBungeeApi, NrcBungeePlayer, NrcServerApiBungee            shaded jar
-fabric/      NrcServerApiFabric + fabric.mod.json                            remapped, shaded, 1.21+
-neoforge/    NrcServerApiNeoForge + neoforge.mods.toml                       shaded, 1.21.11+
-forge/       NrcServerApiForge + mods.toml                                   shaded, 1.21.10+
+bukkit/      NrcServerApiBukkit, NoRiskBukkitApi, NrcBukkitPlayer, internal/* shaded jar
+velocity/    NrcServerApiVelocity, NoRiskVelocityApi, NrcVelocityPlayer       shaded jar
+bungeecord/  NrcServerApiBungee, NoRiskBungeeApi, NrcBungeePlayer             shaded jar
+fabric/      NrcServerApiFabric, NoRiskFabricApi, NrcFabricPlayer             remapped, shaded, 1.21+
+neoforge/    NrcServerApiNeoForge, NoRiskNeoForgeApi, NrcNeoForgePlayer       shaded, 1.21.11+
+forge/       NrcServerApiForge, NoRiskForgeApi, NrcForgePlayer                shaded, 1.21.10+
+example/     NrcExamplePlugin, Paper plugin with /nrcapi                      thin jar
 docs/        this site (docsify, plain .md)  + llms.txt
 gradle/libs.versions.toml   every dependency version in one place
 ```

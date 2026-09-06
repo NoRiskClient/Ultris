@@ -1,12 +1,15 @@
-- **Start**
+- **Start here**
   - [Overview](/)
   - [Getting Started](getting-started.md)
 - **Protocol**
   - [Handshake & Wire Format](protocol.md)
   - [Packets](packets.md)
-- **Server Plugins**
-  - [Java API](api.md)
-  - [Platforms](platforms.md)
+- **Using the API**
+  - [Core API](api.md)
+  - [Platform APIs](platform-apis.md)
+- **Adapters**
+  - [Shipped Adapters](platforms.md)
+  - [Adding a Platform](adding-a-platform.md)
 - **Internals**
   - [Architecture](architecture.md)
   - [Implementing a Client](client.md)

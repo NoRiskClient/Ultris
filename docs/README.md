@@ -21,30 +21,30 @@
 - **Handshake**: server announces its protocol, client replies with its metadata, server accepts or rejects with a readable warning.
 - **Packets**: toasts, action-wheel entries, gamemode override, module deactivation, input prompts with typed responses.
 - **Request / response**: `player.request(new InputbarPacket(...), InputbarResponsePacket.class)` returns a `CompletableFuture`.
-- **Platform independence**: the same `NoRiskServerApi` on Paper, Spigot, Velocity, BungeeCord, Fabric, NeoForge and Forge. Adding another platform is one class.
+- **Platform APIs**: `NoRiskBukkitApi`, `NoRiskVelocityApi`, `NoRiskBungeeApi`, `NoRiskFabricApi`, `NoRiskNeoForgeApi` and `NoRiskForgeApi` speak the native player type of each platform. `NoRiskServerApi` underneath is shared and UUID based.
 
 ## Modules
 
 | Artifact | Runs on | Notes |
 |---|---|---|
-| `nrc-server-api-core` | anywhere | Pure Java, no server dependency. Compile against this. |
-| `nrc-server-api-bukkit` | Paper, Spigot, Purpur, Folia… | One jar for every Bukkit fork. |
-| `nrc-server-api-velocity` | Velocity 3.x | |
-| `nrc-server-api-bungeecord` | BungeeCord, Waterfall | |
-| `nrc-server-api-fabric` | Fabric 1.21+ | One jar for all versions, dedicated server only. |
-| `nrc-server-api-neoforge` | NeoForge 1.21.11+ | Dedicated server only. |
-| `nrc-server-api-forge` | Forge 1.21.10+ | Dedicated server only. |
+| `nrc-server-api-core` | anywhere | Pure Java, no server dependency. `NoRiskServerApi`, packets, codec. |
+| `nrc-server-api-bukkit` | Paper, Spigot, Purpur, Folia… | `NoRiskBukkitApi`, one jar for every Bukkit fork. |
+| `nrc-server-api-velocity` | Velocity 3.x | `NoRiskVelocityApi` |
+| `nrc-server-api-bungeecord` | BungeeCord, Waterfall | `NoRiskBungeeApi` |
+| `nrc-server-api-fabric` | Fabric 1.21+ | `NoRiskFabricApi`, one jar for all versions, dedicated server only. |
+| `nrc-server-api-neoforge` | NeoForge 1.21.11+ | `NoRiskNeoForgeApi`, dedicated server only. |
+| `nrc-server-api-forge` | Forge 1.21.10+ | `NoRiskForgeApi`, dedicated server only. |
 
 ## Sixty second example
 
 ```java
-NoRiskServerApi api = NoRiskServerApi.get();
+NoRiskBukkitApi api = NoRiskBukkitApi.get();
 
-api.onJoin(player -> player.send(new ToastPacket(
-        false, "Welcome", "Enjoy your stay", true, player.uuid(), ToastType.SUCCESS)));
+api.onJoin(nrc -> nrc.send(new ToastPacket(
+        "Welcome " + nrc.player().getName(), "Enjoy your stay", true, false, nrc.uuid(), ToastType.SUCCESS)));
 
-api.on(InputbarResponsePacket.class, (player, response) -> {
-    if (!response.canceled()) getLogger().info(player.uuid() + " typed " + response.input());
+api.on(InputbarResponsePacket.class, (nrc, response) -> {
+    if (!response.canceled()) getLogger().info(nrc.player().getName() + " typed " + response.input());
 });
 ```
 

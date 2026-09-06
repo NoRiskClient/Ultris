@@ -1,0 +1,68 @@
+package gg.norisk.serverapi.forge;
+
+import gg.norisk.serverapi.NrcPlayer;
+import gg.norisk.serverapi.packet.Packet;
+import gg.norisk.serverapi.packet.c2s.HandshakeResponsePacket;
+import lombok.Getter;
+import lombok.experimental.Accessors;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraftforge.server.ServerLifecycleHooks;
+
+import java.util.Objects;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+
+@Getter
+@Accessors(fluent = true)
+public final class NrcForgePlayer {
+
+    private final NrcPlayer handle;
+
+    public NrcForgePlayer(NrcPlayer handle) {
+        this.handle = Objects.requireNonNull(handle, "handle");
+    }
+
+    public ServerPlayer player() {
+        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        return server == null ? null : server.getPlayerList().getPlayer(handle.uuid());
+    }
+
+    public UUID uuid() {
+        return handle.uuid();
+    }
+
+    public HandshakeResponsePacket handshake() {
+        return handle.handshake();
+    }
+
+    public int protocolVersion() {
+        return handle.protocolVersion();
+    }
+
+    public void send(Packet packet) {
+        handle.send(packet);
+    }
+
+    public <R extends Packet> CompletableFuture<R> request(Packet packet, Class<R> responseClass) {
+        return handle.request(packet, responseClass);
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        NrcForgePlayer that = (NrcForgePlayer) o;
+        return Objects.equals(handle.uuid(), that.handle.uuid());
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(handle.uuid());
+    }
+
+    @Override
+    public String toString() {
+        return "NrcForgePlayer[" + handle.uuid() + "]";
+    }
+}

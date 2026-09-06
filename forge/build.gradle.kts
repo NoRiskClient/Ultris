@@ -3,7 +3,7 @@ plugins {
     alias(libs.plugins.shadow)
 }
 
-val shade: Configuration by configurations.creating
+val shade = configurations.create("shade")
 
 repositories {
     maven(fg.forgeMaven)

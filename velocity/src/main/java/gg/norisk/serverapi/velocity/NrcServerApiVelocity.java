@@ -2,67 +2,46 @@ package gg.norisk.serverapi.velocity;
 
 import com.google.inject.Inject;
 import com.velocitypowered.api.event.Subscribe;
-import com.velocitypowered.api.event.connection.DisconnectEvent;
-import com.velocitypowered.api.event.connection.PluginMessageEvent;
-import com.velocitypowered.api.event.player.PlayerChannelRegisterEvent;
 import com.velocitypowered.api.event.proxy.ProxyInitializeEvent;
+import com.velocitypowered.api.event.proxy.ProxyShutdownEvent;
 import com.velocitypowered.api.plugin.Plugin;
-import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ProxyServer;
 import com.velocitypowered.api.proxy.messages.MinecraftChannelIdentifier;
 import gg.norisk.serverapi.NoRiskServerApi;
-import gg.norisk.serverapi.Platform;
-import org.slf4j.Logger;
-
-import java.util.UUID;
+import gg.norisk.serverapi.velocity.internal.NoRiskVelocityApiImpl;
+import gg.norisk.serverapi.velocity.internal.VelocityPlatform;
+import gg.norisk.serverapi.velocity.internal.listener.DisconnectListener;
+import gg.norisk.serverapi.velocity.internal.listener.PluginMessageListener;
+import lombok.Getter;
+import lombok.experimental.Accessors;
 
 @Plugin(id = "nrc-server-api", name = "NoRiskClient Server API", version = "1.0.0", authors = {"S42yt", "MrKavatch", "NoRiskClient"})
-public final class NrcServerApiVelocity implements Platform {
+@Getter
+@Accessors(fluent = true)
+public final class NrcServerApiVelocity {
 
-    private static final MinecraftChannelIdentifier CHANNEL = MinecraftChannelIdentifier.from(NoRiskServerApi.CHANNEL);
+    public static final MinecraftChannelIdentifier CHANNEL = MinecraftChannelIdentifier.from(NoRiskServerApi.CHANNEL);
 
     private final ProxyServer server;
-    private final Logger logger;
-    private NoRiskServerApi api;
+    private NoRiskServerApi coreApi;
+    private NoRiskVelocityApi api;
 
     @Inject
-    public NrcServerApiVelocity(ProxyServer server, Logger logger) {
+    public NrcServerApiVelocity(ProxyServer server) {
         this.server = server;
-        this.logger = logger;
     }
 
     @Subscribe
     public void onInit(ProxyInitializeEvent event) {
         server.getChannelRegistrar().register(CHANNEL);
-        api = NoRiskServerApi.init(this);
-    }
-
-    @Override
-    public void send(UUID uuid, byte[] data) {
-        server.getPlayer(uuid).ifPresent(player -> player.sendPluginMessage(CHANNEL, data));
-    }
-
-    @Override
-    public void warn(String message) {
-        logger.warn(message);
+        coreApi = NoRiskServerApi.create(new VelocityPlatform(server, CHANNEL));
+        api = NoRiskVelocityApiImpl.create(coreApi, server);
+        server.getEventManager().register(this, new PluginMessageListener(coreApi, CHANNEL));
+        server.getEventManager().register(this, new DisconnectListener(coreApi));
     }
 
     @Subscribe
-    public void onChannelRegister(PlayerChannelRegisterEvent event) {
-        if (event.getChannels().stream().anyMatch(channel -> NoRiskServerApi.CHANNEL.equals(channel.getId()))) {
-            api.handleChannelRegistered(event.getPlayer().getUniqueId());
-        }
-    }
-
-    @Subscribe
-    public void onPluginMessage(PluginMessageEvent event) {
-        if (CHANNEL.equals(event.getIdentifier()) && event.getSource() instanceof Player player) {
-            api.handleMessage(player.getUniqueId(), event.getData());
-        }
-    }
-
-    @Subscribe
-    public void onDisconnect(DisconnectEvent event) {
-        api.handleQuit(event.getPlayer().getUniqueId());
+    public void onShutdown(ProxyShutdownEvent event) {
+        server.getChannelRegistrar().unregister(CHANNEL);
     }
 }

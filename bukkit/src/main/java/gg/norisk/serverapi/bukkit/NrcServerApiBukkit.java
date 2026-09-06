@@ -1,59 +1,38 @@
 package gg.norisk.serverapi.bukkit;
 
 import gg.norisk.serverapi.NoRiskServerApi;
-import gg.norisk.serverapi.Platform;
-import org.bukkit.entity.Player;
-import org.bukkit.event.EventHandler;
-import org.bukkit.event.Listener;
-import org.bukkit.event.player.PlayerQuitEvent;
-import org.bukkit.event.player.PlayerRegisterChannelEvent;
+import gg.norisk.serverapi.bukkit.internal.BukkitPlatform;
+import gg.norisk.serverapi.bukkit.internal.NoRiskBukkitApiImpl;
+import gg.norisk.serverapi.bukkit.internal.listener.IncomingMessageListener;
+import gg.norisk.serverapi.bukkit.internal.listener.PlayerListener;
+import lombok.Getter;
+import lombok.experimental.Accessors;
+import org.bukkit.event.HandlerList;
 import org.bukkit.plugin.java.JavaPlugin;
-import org.bukkit.plugin.messaging.PluginMessageListener;
-import org.jetbrains.annotations.NotNull;
+import org.bukkit.plugin.messaging.Messenger;
 
-import java.util.UUID;
+@Getter
+@Accessors(fluent = true)
+public final class NrcServerApiBukkit extends JavaPlugin {
 
-public final class NrcServerApiBukkit extends JavaPlugin implements Listener, PluginMessageListener, Platform {
-
-    private NoRiskServerApi api;
+    private NoRiskServerApi coreApi;
+    private NoRiskBukkitApi api;
 
     @Override
     public void onEnable() {
-        api = NoRiskServerApi.init(this);
-        getServer().getMessenger().registerOutgoingPluginChannel(this, NoRiskServerApi.CHANNEL);
-        getServer().getMessenger().registerIncomingPluginChannel(this, NoRiskServerApi.CHANNEL, this);
-        getServer().getPluginManager().registerEvents(this, this);
+        coreApi = NoRiskServerApi.create(new BukkitPlatform(this));
+        api = NoRiskBukkitApiImpl.create(coreApi);
+
+        Messenger messenger = getServer().getMessenger();
+        messenger.registerOutgoingPluginChannel(this, NoRiskServerApi.CHANNEL);
+        messenger.registerIncomingPluginChannel(this, NoRiskServerApi.CHANNEL, new IncomingMessageListener(coreApi));
+        getServer().getPluginManager().registerEvents(new PlayerListener(coreApi), this);
     }
 
     @Override
-    public void send(UUID uuid, byte[] data) {
-        Player player = getServer().getPlayer(uuid);
-        if (player != null) {
-            player.sendPluginMessage(this, NoRiskServerApi.CHANNEL, data);
-        }
-    }
-
-    @Override
-    public void warn(String message) {
-        getLogger().warning(message);
-    }
-
-    @EventHandler
-    public void onChannelRegister(PlayerRegisterChannelEvent event) {
-        if (NoRiskServerApi.CHANNEL.equals(event.getChannel())) {
-            api.handleChannelRegistered(event.getPlayer().getUniqueId());
-        }
-    }
-
-    @EventHandler
-    public void onQuit(PlayerQuitEvent event) {
-        api.handleQuit(event.getPlayer().getUniqueId());
-    }
-
-    @Override
-    public void onPluginMessageReceived(@NotNull String channel, @NotNull Player player, byte @NotNull [] message) {
-        if (NoRiskServerApi.CHANNEL.equals(channel)) {
-            api.handleMessage(player.getUniqueId(), message);
-        }
+    public void onDisable() {
+        getServer().getMessenger().unregisterIncomingPluginChannel(this);
+        getServer().getMessenger().unregisterOutgoingPluginChannel(this);
+        HandlerList.unregisterAll(this);
     }
 }

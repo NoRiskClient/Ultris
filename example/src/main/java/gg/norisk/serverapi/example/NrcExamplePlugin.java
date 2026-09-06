@@ -1,14 +1,13 @@
 package gg.norisk.serverapi.example;
 
-import gg.norisk.serverapi.NoRiskServerApi;
-import gg.norisk.serverapi.NrcPlayer;
+import gg.norisk.serverapi.bukkit.NoRiskBukkitApi;
+import gg.norisk.serverapi.bukkit.NrcBukkitPlayer;
 import gg.norisk.serverapi.packet.c2s.AckPacket;
 import gg.norisk.serverapi.packet.c2s.InputbarResponsePacket;
+import gg.norisk.serverapi.packet.model.Coordinates;
 import gg.norisk.serverapi.packet.model.Dimension;
 import gg.norisk.serverapi.packet.model.Module;
-import gg.norisk.serverapi.packet.model.RGBColor;
 import gg.norisk.serverapi.packet.model.ToastType;
-import gg.norisk.serverapi.packet.model.XYZ;
 import gg.norisk.serverapi.packet.s2c.BeaconBeamPacket;
 import gg.norisk.serverapi.packet.s2c.GamemodePacket;
 import gg.norisk.serverapi.packet.s2c.InputbarPacket;
@@ -16,27 +15,27 @@ import gg.norisk.serverapi.packet.s2c.ModuleDeactivatePacket;
 import gg.norisk.serverapi.packet.s2c.ToastPacket;
 import gg.norisk.serverapi.packet.s2c.WheelPacket;
 import org.bukkit.Location;
-import org.bukkit.World;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import java.awt.Color;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
 public final class NrcExamplePlugin extends JavaPlugin {
 
-    private NoRiskServerApi api;
+    private NoRiskBukkitApi api;
 
     @Override
     public void onEnable() {
-        api = NoRiskServerApi.get();
+        api = NoRiskBukkitApi.get();
         api.onJoin(player -> {
-            getLogger().info(player.uuid() + " joined with NoRisk Client " + player.handshake().clientVersion()
+            getLogger().info(player.player().getName() + " joined with NoRisk Client " + player.handshake().clientVersion()
                     + " on " + player.handshake().loader() + " " + player.handshake().minecraftVersion());
-            player.send(new ToastPacket(true, "NoRisk Server API", "Handshake complete, protocol " + player.handshake().protocolVersion(), true, player.uuid(), ToastType.SUCCESS));
+            player.send(new ToastPacket("NoRisk Server API", "Handshake complete, protocol " + player.protocolVersion(), true, true, player.uuid(), ToastType.SUCCESS));
         });
         api.onQuit(player -> getLogger().info(player.uuid() + " left"));
         api.on(AckPacket.class, (player, ack) -> getLogger().info(player.uuid() + " acked a request"));
@@ -60,40 +59,42 @@ public final class NrcExamplePlugin extends JavaPlugin {
             sender.sendMessage("Players only");
             return true;
         }
-        Optional<NrcPlayer> nrc = api.player(bukkitPlayer.getUniqueId());
+        Optional<NrcBukkitPlayer> nrc = api.player(bukkitPlayer);
         if (nrc.isEmpty()) {
             sender.sendMessage("You are not connected with a NoRisk Client that finished the handshake");
             return true;
         }
-        NrcPlayer player = nrc.get();
+        NrcBukkitPlayer player = nrc.get();
         switch (sub) {
-            case "toast" -> toast(player, bukkitPlayer);
+            case "toast" -> toast(player);
             case "gamemode" -> player.send(new GamemodePacket(args.length > 1 ? String.join(" ", List.of(args).subList(1, args.length)) : "Bedwars"));
             case "modules" -> player.send(new ModuleDeactivatePacket(List.of(Module.FULL_BRIGHT, Module.ZOOM, Module.FREE_LOOK)));
             case "wheel" -> {
                 player.send(new WheelPacket("Spawn", "/spawn"));
                 player.send(new WheelPacket("Ping", "/nrcapi toast"));
             }
-            case "inputbar" -> inputbar(player, bukkitPlayer);
-            case "beacon" -> beacon(player, bukkitPlayer);
+            case "inputbar" -> inputbar(player);
+            case "beacon" -> beacon(player);
             case "all" -> {
-                toast(player, bukkitPlayer);
+                toast(player);
                 player.send(new GamemodePacket("Bedwars"));
                 player.send(new ModuleDeactivatePacket(List.of(Module.FULL_BRIGHT, Module.ZOOM)));
                 player.send(new WheelPacket("Spawn", "/spawn"));
-                beacon(player, bukkitPlayer);
-                inputbar(player, bukkitPlayer);
+                beacon(player);
+                inputbar(player);
             }
             default -> sender.sendMessage("Unknown packet " + sub);
         }
         return true;
     }
 
-    private void toast(NrcPlayer player, Player bukkitPlayer) {
-        player.send(new ToastPacket(true, "Hello " + bukkitPlayer.getName(), "This toast came from the server", true, bukkitPlayer.getUniqueId(), ToastType.INFO));
+    private void toast(NrcBukkitPlayer player) {
+        Player bukkitPlayer = player.player();
+        player.send(new ToastPacket("Hello " + bukkitPlayer.getName(), "This toast came from the server", true, true, player.uuid(), ToastType.INFO));
     }
 
-    private void inputbar(NrcPlayer player, Player bukkitPlayer) {
+    private void inputbar(NrcBukkitPlayer player) {
+        Player bukkitPlayer = player.player();
         player.request(new InputbarPacket("What is your favourite server?", "Type a server name", 32), InputbarResponsePacket.class)
                 .thenAccept(response -> getServer().getScheduler().runTask(this, () -> {
                     if (response.canceled()) {
@@ -108,7 +109,8 @@ public final class NrcExamplePlugin extends JavaPlugin {
                 });
     }
 
-    private void beacon(NrcPlayer player, Player bukkitPlayer) {
+    private void beacon(NrcBukkitPlayer player) {
+        Player bukkitPlayer = player.player();
         Location loc = bukkitPlayer.getLocation();
         Dimension dimension = switch (bukkitPlayer.getWorld().getEnvironment()) {
             case NETHER -> Dimension.NETHER;
@@ -116,8 +118,8 @@ public final class NrcExamplePlugin extends JavaPlugin {
             default -> Dimension.OVERWORLD;
         };
         player.send(new BeaconBeamPacket(
-                new XYZ(loc.getBlockX() + 0.5 + 3, loc.getBlockY(), loc.getBlockZ() + 0.5),
+                new Coordinates(loc.getBlockX() + 0.5 + 3, loc.getBlockY(), loc.getBlockZ() + 0.5),
                 dimension,
-                new RGBColor(85, 212, 255)));
+                new Color(85, 212, 255)));
     }
 }
