@@ -27,17 +27,6 @@ All Java classes live in `gg.norisk.serverapi.packet.s2c` / `.c2s` / `.model` an
 | `minecraftVersion` | str | e.g. `"1.21.11"`, `"1.8.9"`. |
 | `loader` | str | `"fabric"`, `"forge"`, `"neoforge"`, … |
 
-### `outdated_protocol` <span class="badge s2c">S → C</span>
-
-`OutdatedProtocolPacket`: sent instead of accepting the handshake. The client should show `message` to the player.
-
-| Field | Type | Description |
-|---|---|---|
-| `clientProtocolVersion` | int | What the client offered. |
-| `serverProtocolVersion` | int | What the server runs. |
-| `supportedProtocolVersions` | int[] | What the server would accept. |
-| `message` | str | Human readable explanation. |
-
 ### `ack` <span class="badge c2s">C → S</span>
 
 `AckPacket`: empty. Generic acknowledgement a client may send as a [response](protocol.md#request--response) to a request that has no dedicated answer.

@@ -11,5 +11,6 @@ import gg.norisk.serverapi.packet.Packet;
  * @param placeholder grey hint text shown while the field is empty
  * @param maxLength   maximum number of characters the player may enter
  */
+@NrcPacket
 public record InputbarPacket(String header, String placeholder, int maxLength) implements Packet {
 }

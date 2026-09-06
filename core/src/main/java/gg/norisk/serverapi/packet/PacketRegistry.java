@@ -1,18 +1,15 @@
 package gg.norisk.serverapi.packet;
 
-import gg.norisk.serverapi.packet.c2s.AckPacket;
-import gg.norisk.serverapi.packet.c2s.HandshakeResponsePacket;
-import gg.norisk.serverapi.packet.c2s.InputbarResponsePacket;
-import gg.norisk.serverapi.packet.s2c.BeaconBeamPacket;
-import gg.norisk.serverapi.packet.s2c.GamemodePacket;
-import gg.norisk.serverapi.packet.s2c.HandshakePacket;
-import gg.norisk.serverapi.packet.s2c.InputbarPacket;
-import gg.norisk.serverapi.packet.s2c.ModuleDeactivatePacket;
-import gg.norisk.serverapi.packet.s2c.OutdatedProtocolPacket;
-import gg.norisk.serverapi.packet.s2c.ToastPacket;
-import gg.norisk.serverapi.packet.s2c.WheelPacket;
+import gg.norisk.serverapi.packet.s2c.NrcPacket;
 
+import java.io.File;
+import java.lang.reflect.Modifier;
+import java.net.URL;
+import java.util.Enumeration;
+import java.util.HashSet;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class PacketRegistry {
@@ -21,20 +18,38 @@ public final class PacketRegistry {
     private static final Map<Class<? extends Packet>, String> BY_CLASS = new ConcurrentHashMap<>();
 
     static {
-        register("handshake", HandshakePacket.class);
-        register("handshake_response", HandshakeResponsePacket.class);
-        register("outdated_protocol", OutdatedProtocolPacket.class);
-        register("ack", AckPacket.class);
-        register("toast", ToastPacket.class);
-        register("gamemode", GamemodePacket.class);
-        register("module_deactivate", ModuleDeactivatePacket.class);
-        register("wheel", WheelPacket.class);
-        register("inputbar", InputbarPacket.class);
-        register("inputbar_response", InputbarResponsePacket.class);
-        register("beacon_beam", BeaconBeamPacket.class);
+        discoverPackets();
     }
 
-    private PacketRegistry() {
+    public static void discoverPackets() {
+        discoverPackets("gg.norisk.serverapi.packet");
+    }
+
+    public static void discoverPackets(String packageName) {
+        ClassLoader classLoader = Thread.currentThread().getContextClassLoader();
+        if (classLoader != null) {
+            discoverPackets(classLoader, packageName);
+        }
+        ClassLoader defaultClassLoader = PacketRegistry.class.getClassLoader();
+        if (defaultClassLoader != null && defaultClassLoader != classLoader) {
+            discoverPackets(defaultClassLoader, packageName);
+        }
+    }
+
+    public static void discoverPackets(ClassLoader classLoader, String packageName) {
+        Set<Class<? extends Packet>> classes = findAnnotatedPackets(classLoader, packageName);
+        for (Class<? extends Packet> packetClass : classes) {
+            register(packetClass);
+        }
+    }
+
+    public static void register(Class<? extends Packet> packetClass) {
+        NrcPacket annotation = packetClass.getAnnotation(NrcPacket.class);
+        if (annotation == null) {
+            throw new IllegalArgumentException("Packet class " + packetClass.getName() + " is not annotated with @NrcPacket");
+        }
+        String type = resolveType(packetClass, annotation);
+        register(type, packetClass);
     }
 
     public static void register(String type, Class<? extends Packet> packetClass) {
@@ -55,5 +70,71 @@ public final class PacketRegistry {
             throw new IllegalArgumentException("Unregistered packet class " + packetClass.getName());
         }
         return type;
+    }
+
+    private static Set<Class<? extends Packet>> findAnnotatedPackets(ClassLoader classLoader, String packageName) {
+        Set<Class<? extends Packet>> packets = new HashSet<>();
+        String packagePath = packageName.replace('.', '/');
+        try {
+            Enumeration<URL> resources = classLoader.getResources(packagePath);
+            while (resources.hasMoreElements()) {
+                URL resource = resources.nextElement();
+                if ("file".equals(resource.getProtocol())) {
+                    File file = new File(resource.toURI());
+                    if (file.isDirectory()) {
+                        scanDirectory(file, packageName, classLoader, packets);
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return packets;
+    }
+
+    private static void scanDirectory(File directory, String packageName, ClassLoader classLoader, Set<Class<? extends Packet>> packets) {
+        File[] files = directory.listFiles();
+        if (files == null) {
+            return;
+        }
+        for (File file : files) {
+            if (file.isDirectory()) {
+                scanDirectory(file, packageName + "." + file.getName(), classLoader, packets);
+            } else if (file.getName().endsWith(".class")) {
+                String simpleClassName = file.getName().substring(0, file.getName().length() - 6);
+                String className = packageName.isEmpty() ? simpleClassName : packageName + "." + simpleClassName;
+                checkAndAddClass(className, classLoader, packets);
+            }
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void checkAndAddClass(String className, ClassLoader classLoader, Set<Class<? extends Packet>> packets) {
+        try {
+            Class<?> clazz = Class.forName(className, false, classLoader);
+            if (Packet.class.isAssignableFrom(clazz)
+                    && !clazz.isInterface()
+                    && !Modifier.isAbstract(clazz.getModifiers())
+                    && clazz.isAnnotationPresent(NrcPacket.class)) {
+                packets.add((Class<? extends Packet>) clazz);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static String resolveType(Class<? extends Packet> packetClass, NrcPacket annotation) {
+        if (!annotation.value().isEmpty()) {
+            return annotation.value();
+        }
+        if (!annotation.id().isEmpty()) {
+            return annotation.id();
+        }
+        if (!annotation.type().isEmpty()) {
+            return annotation.type();
+        }
+        String simpleName = packetClass.getSimpleName();
+        if (simpleName.endsWith("Packet") && simpleName.length() > 6) {
+            simpleName = simpleName.substring(0, simpleName.length() - 6);
+        }
+        return simpleName.replaceAll("([a-z0-9])([A-Z])", "$1_$2").toLowerCase(Locale.ROOT);
     }
 }

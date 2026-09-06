@@ -15,5 +15,6 @@ import java.util.UUID;
  * @param playerUUID  whose head to render, may be {@code null} when {@code playerHead} is false
  * @param toastType   colour scheme of the toast
  */
-public record ToastPacket(boolean progressBar, String header, String content, boolean playerHead, UUID playerUUID, ToastType toastType) implements Packet {
+@NrcPacket
+public record ToastPacket(String header, String content, boolean playerHead, boolean progressBar, UUID playerUUID, ToastType toastType) implements Packet {
 }

@@ -18,10 +18,10 @@ Server-side library so Minecraft servers can talk to NoRisk Client players. Pure
 ## Layout
 
 ```
-core/       NoRiskServerApi, NrcPlayer, Platform, packet/{PacketCodec,PacketRegistry,s2c,c2s,model}
+core/       NoRiskServerApi, NrcPlayer, Platform, internal/*, packet/{PacketCodec,PacketRegistry,s2c,c2s,model,protocol}
 bukkit/     NrcServerApiBukkit          plugin.yml
 velocity/   NrcServerApiVelocity        @Plugin annotation
-bungeecord/ NrcServerApiBungee          bungee.yml
+bungeecord/ NoRiskBungeeApi, NrcBungeePlayer, NrcServerApiBungee bungee.yml
 fabric/     NrcServerApiFabric          fabric.mod.json      (Java 21, built on 1.21.11, remapped to intermediary, runs 1.21+)
 neoforge/   NrcServerApiNeoForge        neoforge.mods.toml   (Java 21, NeoForge 21.11, mojmap, tick-polls hasChannel)
 forge/      NrcServerApiForge           mods.toml            (Java 21, Forge 1.21.10, mojmap, tick-polls isRemotePresent)
@@ -37,7 +37,7 @@ docs/       docsify site, plain .md, llms.txt
 
 ## Adding a platform
 
-Implement `Platform` (`send`, `warn`), call `NoRiskServerApi.init(this)`, forward channel-register / message / quit events. Template in `docs/platforms.md#adding-a-platform`. Shade core + libs, relocate `com.fasterxml.jackson` and `org.msgpack` to `gg.norisk.serverapi.libs.*`.
+Implement `Platform` (`send`), call `NoRiskServerApi.create(this)` (or expose platform developer facades like `NoRiskBungeeApi`), forward channel-register / message / quit events. Template in `docs/platforms.md#adding-a-platform`. Shade core + libs, relocate `com.fasterxml.jackson` and `org.msgpack` to `gg.norisk.serverapi.libs.*`.
 
 ## Build & test
 

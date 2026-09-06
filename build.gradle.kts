@@ -8,6 +8,9 @@ plugins {
 }
 
 val modLoaders = setOf("fabric", "forge", "neoforge")
+val lombok = libs.lombok
+val log4jApi = libs.log4j.api
+val log4jCore = libs.log4j.core
 
 allprojects {
     group = "gg.norisk"
@@ -19,6 +22,15 @@ tasks.jar { enabled = false }
 subprojects {
     apply(plugin = "java-library")
     apply(plugin = "maven-publish")
+
+    dependencies {
+        compileOnly(lombok)
+        annotationProcessor(lombok)
+        testCompileOnly(lombok)
+        testAnnotationProcessor(lombok)
+        api(log4jApi)
+        runtimeOnly(log4jCore)
+    }
 
     repositories {
         mavenCentral()

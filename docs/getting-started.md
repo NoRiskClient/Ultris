@@ -13,13 +13,13 @@ Drop the jar for your platform into `plugins/` (or `mods/` on Fabric). It regist
 | NeoForge 1.21.11+ | `nrc-server-api-neoforge-<version>.jar` |
 | Forge 1.21.10+ | `nrc-server-api-forge-<version>.jar` |
 
-## 2. Depend on `core`
+## 2. Depend on `core` or platform API
 
-Only compile against `core`. **Never shade it**, the platform plugin already ships it and shares the classes with you.
+Only compile against `core` (or the platform module like `bungeecord` if you are writing a BungeeCord plugin). **Never shade it**, the platform plugin already ships it and shares the classes with you.
 
 <!-- tabs:start -->
 
-#### **Gradle (Kotlin DSL)**
+#### **Gradle (Kotlin DSL) - Core**
 
 ```kotlin
 repositories {
@@ -28,6 +28,18 @@ repositories {
 
 dependencies {
     compileOnly("gg.norisk:nrc-server-api-core:1.0.0")
+}
+```
+
+#### **Gradle (Kotlin DSL) - BungeeCord**
+
+```kotlin
+repositories {
+    maven("https://maven.norisk.gg/repository/norisk-production/")
+}
+
+dependencies {
+    compileOnly("gg.norisk:nrc-server-api-bungeecord:1.0.0")
 }
 ```
 
@@ -119,6 +131,8 @@ side = "SERVER"
 
 ## 3. Use it
 
+### Core / Bukkit Example
+
 ```java
 NoRiskServerApi api = NoRiskServerApi.get();
 
@@ -134,7 +148,21 @@ api.player(uuid).ifPresent(player ->
           .thenAccept(response -> { if (!response.canceled()) rename(response.input()); }));
 ```
 
-`NoRiskServerApi.get()` throws `IllegalStateException` if the platform plugin is missing. Everything you need is in [Java API](api.md).
+### BungeeCord Example
+
+```java
+NoRiskBungeeApi api = NoRiskBungeeApi.get();
+
+api.onJoin(player -> {
+    ProxiedPlayer proxied = player.player();
+    getLogger().info(proxied.getName() + " joined with protocol version " + player.protocolVersion());
+    player.send(new ToastPacket(false, "Welcome", "Connected to proxy", true, player.uuid(), ToastType.SUCCESS));
+});
+
+api.player(proxiedPlayer).ifPresent(player -> player.send(new GamemodePacket("Lobby")));
+```
+
+`NoRiskServerApi.get()` and `NoRiskBungeeApi.get()` throw `IllegalStateException` if the platform plugin is missing. Everything you need is in [Java API](api.md).
 
 ## Threading
 

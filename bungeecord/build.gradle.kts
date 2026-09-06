@@ -5,6 +5,9 @@ plugins {
 dependencies {
     api(project(":core"))
     compileOnly(libs.bungeecord)
+    testImplementation(libs.bungeecord)
+    testImplementation(libs.junit)
+    testRuntimeOnly(libs.junit.launcher)
 }
 
 tasks.shadowJar {
@@ -14,5 +17,9 @@ tasks.shadowJar {
 }
 
 tasks.jar { archiveClassifier = "thin" }
+
+tasks.test {
+    useJUnitPlatform()
+}
 
 tasks.assemble { dependsOn(tasks.shadowJar) }
