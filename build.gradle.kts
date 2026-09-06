@@ -8,6 +8,7 @@ plugins {
 }
 
 val modLoaders = setOf("fabric", "forge", "neoforge")
+val lombok = libs.lombok
 val log4jApi = libs.log4j.api
 val log4jCore = libs.log4j.core
 
@@ -23,10 +24,10 @@ subprojects {
     apply(plugin = "maven-publish")
 
     dependencies {
-        compileOnly("org.projectlombok:lombok:1.18.48")
-        annotationProcessor("org.projectlombok:lombok:1.18.48")
-        testCompileOnly("org.projectlombok:lombok:1.18.48")
-        testAnnotationProcessor("org.projectlombok:lombok:1.18.48")
+        compileOnly(lombok)
+        annotationProcessor(lombok)
+        testCompileOnly(lombok)
+        testAnnotationProcessor(lombok)
         api(log4jApi)
         runtimeOnly(log4jCore)
     }

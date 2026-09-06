@@ -13,5 +13,6 @@ import java.util.List;
  * @param supportedProtocolVersions every protocol version the server accepts in a handshake response
  * @param apiVersion                full API version in {@code <protocol>.<major>.<minor>} form, e.g. {@code "1.0.0"}
  */
+@NrcPacket
 public record HandshakePacket(int protocolVersion, List<Integer> supportedProtocolVersions, String apiVersion) implements Packet {
 }

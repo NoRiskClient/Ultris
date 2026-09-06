@@ -1,11 +1,11 @@
 # Platforms
 
-Every platform module is one class. It does four things and nothing else:
+Every platform module connects the host server to the core. It does three things:
 
 1. Registers the `nrc:server_api` plugin channel with the server software.
-2. Calls `NoRiskServerApi.init(this)`, passing itself as the `Platform` adapter.
+2. Calls `NoRiskServerApi.create(platform)` to initialize the core engine (and initializes platform-specific developer facades like `NoRiskBungeeApiImpl.create(api)`).
 3. Forwards three events into core: **channel registered**, **message received**, **player quit**.
-4. Implements `send(UUID, byte[])` and `warn(String)`.
+4. Implements the outbound `Platform` SPI (`send(UUID, byte[])`).
 
 Core never sees a Minecraft class. The adapter never sees a packet. That boundary is what makes the API portable.
 
@@ -23,7 +23,7 @@ Core never sees a Minecraft class. The adapter never sees a packet. That boundar
 ### Bukkit (Paper, Spigot, Purpur, Folia, …)
 
 - One jar for every fork. Plugin name `NoRiskClientServerAPI`, `api-version: 1.13`.
-- Compiled against `paper-api 1.20.4` on purpose: the five Bukkit calls used have existed since 1.7, and compiling against an older API keeps the jar runnable on Java 17 servers. The same jar runs on 1.21.x and 26.x.
+- Compiled against `paper-api 1.20.4` on purpose: the Bukkit calls used have existed since 1.7, and compiling against an older API keeps the jar runnable on Java 17 servers. The same jar runs on 1.21.x and 26.x.
 - Bukkit silently drops `sendPluginMessage` to clients that never registered the channel, so the handshake starts on `PlayerRegisterChannelEvent`, not on join.
 - Messages arrive on the main thread.
 
@@ -34,6 +34,7 @@ Core never sees a Minecraft class. The adapter never sees a packet. That boundar
 
 ### BungeeCord / Waterfall
 
+- Provides the `NoRiskBungeeApi` developer facade and `NrcBungeePlayer` wrapper for native `ProxiedPlayer` operations.
 - Handles the modern `minecraft:register` tag and the legacy `REGISTER` tag from 1.12 and older clients.
 - Messages arrive on netty threads.
 
@@ -71,9 +72,9 @@ If Mojang ever changes one of these methods' signatures, the fix is a second Fab
 
 ## Adding a platform
 
-Sponge, Minestom, a newer Forge, a custom server: the recipe is the same every time. Budget one file, under 120 lines.
+Sponge, Minestom, a newer Forge, a custom server: the recipe is the same every time.
 
-### 1. Know your platform's three primitives
+### 1. Know your platform's primitives
 
 Before writing code, find these in the target API:
 
@@ -129,7 +130,7 @@ Add `myplatform` to `include(...)` in `settings.gradle.kts` and every version to
 ```java
 public final class NrcServerApiMyPlatform implements Platform {
 
-    private final NoRiskServerApi api = NoRiskServerApi.init(this);
+    private final NoRiskServerApi api = NoRiskServerApi.create(this);
 
     public void onEnable() {
         registerChannel(NoRiskServerApi.CHANNEL);
@@ -147,17 +148,12 @@ public final class NrcServerApiMyPlatform implements Platform {
         MyPlayer player = server.player(uuid);
         if (player != null) player.sendPluginMessage(NoRiskServerApi.CHANNEL, data);
     }
-
-    @Override
-    public void warn(String message) {
-        logger.warn(message);
-    }
 }
 ```
 
 Rules the adapter must keep:
 
-- **Call `init` exactly once** per server process. `NoRiskServerApi.get()` returns that instance to every other plugin.
+- **Call `create` exactly once** per server process. `NoRiskServerApi.get()` returns that instance to every other plugin.
 - **Never decode bytes yourself.** Hand them to `handleMessage` unchanged. Core validates, decodes, routes and logs malformed input.
 - **Forward `handleChannelRegistered` only for `nrc:server_api`.** Other channels are none of our business.
 - **`send` must be a no-op for offline players**, not an exception. Core may still hold a reference for a few ticks after quit.

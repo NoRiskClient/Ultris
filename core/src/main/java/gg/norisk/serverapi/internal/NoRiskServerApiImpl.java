@@ -1,7 +1,15 @@
 package gg.norisk.serverapi.internal;
 
-import gg.norisk.serverapi.NrcPlayer;
+import java.io.IOException;
+import java.util.Collection;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
+
 import gg.norisk.serverapi.NoRiskServerApi;
+import gg.norisk.serverapi.NrcPlayer;
 import gg.norisk.serverapi.Platform;
 import gg.norisk.serverapi.internal.dispatch.PacketDispatcher;
 import gg.norisk.serverapi.internal.handshake.HandshakeHandler;
@@ -11,15 +19,9 @@ import gg.norisk.serverapi.packet.Packet;
 import gg.norisk.serverapi.packet.PacketCodec;
 import gg.norisk.serverapi.packet.c2s.HandshakeResponsePacket;
 import gg.norisk.serverapi.packet.protocol.ProtocolVersion;
+import lombok.extern.log4j.Log4j2;
 
-import java.io.IOException;
-import java.util.Collection;
-import java.util.Optional;
-import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
-import java.util.function.BiConsumer;
-import java.util.function.Consumer;
-
+@Log4j2
 public final class NoRiskServerApiImpl implements NoRiskServerApi {
     private static volatile NoRiskServerApiImpl instance;
 
@@ -33,7 +35,7 @@ public final class NoRiskServerApiImpl implements NoRiskServerApi {
         this.platform = platform;
         this.sessions = new SessionManager();
         this.requests = new RequestTracker(NoRiskServerApi.REQUEST_TIMEOUT_SECONDS);
-        this.dispatcher = new PacketDispatcher(platform);
+        this.dispatcher = new PacketDispatcher();
         this.handshake = new HandshakeHandler(platform, sessions, dispatcher);
     }
 
@@ -103,13 +105,12 @@ public final class NoRiskServerApiImpl implements NoRiskServerApi {
             }
             dispatcher.dispatch(optionalPlayer.get(), envelope.data());
         } catch (IOException | RuntimeException exception) {
-            platform.warn("Dropped malformed packet from " + uuid + ": " + exception.getMessage());
+            log.warn("Dropped malformed packet from " + uuid, exception);
         }
     }
 
     private PacketCodec.Envelope decode(UUID uuid, byte[] data) throws IOException {
-        ProtocolVersion version = sessions.player(uuid).map(NrcPlayer::protocolVersion)
-                .map(ProtocolVersion::of).orElse(ProtocolVersion.V1);
+        ProtocolVersion version = sessions.player(uuid).map(NrcPlayer::protocolVersion).map(ProtocolVersion::of).orElse(ProtocolVersion.V1);
         return PacketCodec.decode(data, version);
     }
 

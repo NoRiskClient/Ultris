@@ -39,7 +39,7 @@ public final class SessionManager {
 
     public void join(NrcPlayer player, Consumer<Consumer<NrcPlayer>> invoke) {
         players.put(player.uuid(), player);
-        joinHandlers.forEach(handler -> invoke.accept(handler));
+        joinHandlers.forEach(invoke);
     }
 
     public void quit(UUID uuid, BiConsumer<Consumer<NrcPlayer>, NrcPlayer> invoke) {

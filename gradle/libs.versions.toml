@@ -14,8 +14,10 @@ forgegradle = "7.0.36"
 shadow = "9.6.1"
 log4j = "2.24.3"
 junit = "5.11.4"
+lombok = "1.18.48"
 
 [libraries]
+lombok = { module = "org.projectlombok:lombok", version.ref = "lombok" }
 msgpack-jackson = { module = "org.msgpack:jackson-dataformat-msgpack", version.ref = "msgpack" }
 paper = { module = "io.papermc.paper:paper-api", version.ref = "paper" }
 velocity = { module = "com.velocitypowered:velocity-api", version.ref = "velocity" }

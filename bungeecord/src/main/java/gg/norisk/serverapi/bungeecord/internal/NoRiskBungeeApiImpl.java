@@ -7,6 +7,7 @@ import gg.norisk.serverapi.packet.Packet;
 import net.md_5.bungee.api.connection.ProxiedPlayer;
 
 import java.util.Collection;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.BiConsumer;
@@ -18,8 +19,8 @@ public final class NoRiskBungeeApiImpl implements NoRiskBungeeApi {
 
     private final NoRiskServerApi coreApi;
 
-    private NoRiskBungeeApiImpl(NoRiskServerApi coreApi) {
-        this.coreApi = coreApi;
+    public NoRiskBungeeApiImpl(NoRiskServerApi coreApi) {
+        this.coreApi = Objects.requireNonNull(coreApi, "coreApi");
     }
 
     public static NoRiskBungeeApiImpl create(NoRiskServerApi coreApi) {
@@ -29,31 +30,37 @@ public final class NoRiskBungeeApiImpl implements NoRiskBungeeApi {
     }
 
     public static NoRiskBungeeApiImpl get() {
-        NoRiskBungeeApiImpl api = instance;
-        if (api == null) {
+        NoRiskBungeeApiImpl current = instance;
+        if (current == null) {
             throw new IllegalStateException("NoRiskBungeeApi not initialized, is the nrc-server-api BungeeCord plugin enabled?");
         }
-        return api;
+        return current;
     }
 
     @Override
     public Optional<NrcBungeePlayer> player(ProxiedPlayer player) {
+        if (player == null) {
+            return Optional.empty();
+        }
         return player(player.getUniqueId());
     }
 
     @Override
     public Optional<NrcBungeePlayer> player(UUID uuid) {
+        if (uuid == null) {
+            return Optional.empty();
+        }
         return coreApi.player(uuid).map(NrcBungeePlayer::new);
     }
 
     @Override
     public boolean isNrcPlayer(ProxiedPlayer player) {
-        return isNrcPlayer(player.getUniqueId());
+        return player != null && isNrcPlayer(player.getUniqueId());
     }
 
     @Override
     public boolean isNrcPlayer(UUID uuid) {
-        return coreApi.isNrcPlayer(uuid);
+        return uuid != null && coreApi.isNrcPlayer(uuid);
     }
 
     @Override
@@ -63,16 +70,20 @@ public final class NoRiskBungeeApiImpl implements NoRiskBungeeApi {
 
     @Override
     public <T extends Packet> void on(Class<T> type, BiConsumer<NrcBungeePlayer, T> handler) {
+        Objects.requireNonNull(type, "type");
+        Objects.requireNonNull(handler, "handler");
         coreApi.on(type, (player, packet) -> handler.accept(new NrcBungeePlayer(player), packet));
     }
 
     @Override
     public void onJoin(Consumer<NrcBungeePlayer> handler) {
+        Objects.requireNonNull(handler, "handler");
         coreApi.onJoin(player -> handler.accept(new NrcBungeePlayer(player)));
     }
 
     @Override
     public void onQuit(Consumer<NrcBungeePlayer> handler) {
+        Objects.requireNonNull(handler, "handler");
         coreApi.onQuit(player -> handler.accept(new NrcBungeePlayer(player)));
     }
 }

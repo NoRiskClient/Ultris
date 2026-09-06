@@ -14,9 +14,6 @@ public final class PacketCodec {
     private static final ObjectMapper MAPPER = new ObjectMapper(new MessagePackFactory())
             .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
 
-    private PacketCodec() {
-    }
-
     public record Envelope(String type, String id, Packet data) {
     }
 

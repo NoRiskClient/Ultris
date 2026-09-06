@@ -3,18 +3,23 @@ package gg.norisk.serverapi.bungeecord;
 import gg.norisk.serverapi.NrcPlayer;
 import gg.norisk.serverapi.packet.Packet;
 import gg.norisk.serverapi.packet.c2s.HandshakeResponsePacket;
+import lombok.Getter;
+import lombok.experimental.Accessors;
 import net.md_5.bungee.api.ProxyServer;
 import net.md_5.bungee.api.connection.ProxiedPlayer;
 
+import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
+@Getter
+@Accessors(fluent = true)
 public final class NrcBungeePlayer {
 
     private final NrcPlayer handle;
 
     public NrcBungeePlayer(NrcPlayer handle) {
-        this.handle = handle;
+        this.handle = Objects.requireNonNull(handle, "handle");
     }
 
     public ProxiedPlayer player() {
@@ -45,21 +50,17 @@ public final class NrcBungeePlayer {
         return handle.request(packet, responseClass);
     }
 
-    public NrcPlayer handle() {
-        return handle;
-    }
-
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         NrcBungeePlayer that = (NrcBungeePlayer) o;
-        return handle.uuid().equals(that.handle.uuid());
+        return Objects.equals(handle.uuid(), that.handle.uuid());
     }
 
     @Override
     public int hashCode() {
-        return handle.uuid().hashCode();
+        return Objects.hash(handle.uuid());
     }
 
     @Override

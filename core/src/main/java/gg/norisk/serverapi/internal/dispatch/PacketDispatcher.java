@@ -1,8 +1,8 @@
 package gg.norisk.serverapi.internal.dispatch;
 
 import gg.norisk.serverapi.NrcPlayer;
-import gg.norisk.serverapi.Platform;
 import gg.norisk.serverapi.packet.Packet;
+import lombok.extern.log4j.Log4j2;
 
 import java.util.List;
 import java.util.Map;
@@ -10,12 +10,11 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.BiConsumer;
 
+@Log4j2
 public final class PacketDispatcher {
-    private final Platform platform;
     private final Map<Class<? extends Packet>, List<BiConsumer<NrcPlayer, Packet>>> handlers = new ConcurrentHashMap<>();
 
-    public PacketDispatcher(Platform platform) {
-        this.platform = platform;
+    public PacketDispatcher() {
     }
 
     @SuppressWarnings("unchecked")
@@ -35,7 +34,7 @@ public final class PacketDispatcher {
         try {
             action.run();
         } catch (Throwable throwable) {
-            platform.warn("NoRisk Server API handler threw: " + throwable.getMessage());
+            log.warn("NoRisk Server API handler threw: " + throwable.getMessage(), throwable);
         }
     }
 }

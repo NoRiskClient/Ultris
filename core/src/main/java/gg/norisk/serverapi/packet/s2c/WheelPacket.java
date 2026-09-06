@@ -9,5 +9,6 @@ import gg.norisk.serverapi.packet.Packet;
  * @param name    label shown on the wheel
  * @param command command to execute, including the leading slash, e.g. {@code "/spawn"}
  */
+@NrcPacket
 public record WheelPacket(String name, String command) implements Packet {
 }

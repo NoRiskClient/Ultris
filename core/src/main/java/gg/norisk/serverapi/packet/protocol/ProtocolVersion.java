@@ -1,20 +1,19 @@
 package gg.norisk.serverapi.packet.protocol;
 
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.Accessors;
+
 import java.util.Arrays;
 import java.util.List;
 
+@Getter
+@Accessors(fluent = true)
+@RequiredArgsConstructor
 public enum ProtocolVersion {
     V1(1);
 
     private final int number;
-
-    ProtocolVersion(int number) {
-        this.number = number;
-    }
-
-    public int number() {
-        return number;
-    }
 
     public static ProtocolVersion of(int number) {
         return Arrays.stream(values()).filter(version -> version.number == number).findFirst()

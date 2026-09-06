@@ -11,5 +11,6 @@ import java.util.List;
  *
  * @param modules modules to turn off
  */
+@NrcPacket
 public record ModuleDeactivatePacket(List<Module> modules) implements Packet {
 }

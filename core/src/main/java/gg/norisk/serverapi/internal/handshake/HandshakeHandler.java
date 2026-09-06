@@ -1,7 +1,7 @@
 package gg.norisk.serverapi.internal.handshake;
 
-import gg.norisk.serverapi.NrcPlayer;
 import gg.norisk.serverapi.NoRiskServerApi;
+import gg.norisk.serverapi.NrcPlayer;
 import gg.norisk.serverapi.Platform;
 import gg.norisk.serverapi.internal.NoRiskServerApiImpl;
 import gg.norisk.serverapi.internal.dispatch.PacketDispatcher;
@@ -11,9 +11,11 @@ import gg.norisk.serverapi.packet.PacketCodec;
 import gg.norisk.serverapi.packet.c2s.HandshakeResponsePacket;
 import gg.norisk.serverapi.packet.protocol.ProtocolVersion;
 import gg.norisk.serverapi.packet.s2c.HandshakePacket;
+import lombok.extern.log4j.Log4j2;
 
 import java.util.UUID;
 
+@Log4j2
 public final class HandshakeHandler {
     private final Platform platform;
     private final SessionManager sessions;
@@ -31,7 +33,7 @@ public final class HandshakeHandler {
 
     public void handle(UUID uuid, HandshakeResponsePacket handshake, NoRiskServerApiImpl api) {
         if (!NoRiskServerApi.SUPPORTED_PROTOCOL_VERSIONS.contains(handshake.protocolVersion())) {
-            platform.warn("Rejected " + uuid + " (client " + handshake.clientVersion() + "): unsupported protocol " + handshake.protocolVersion());
+            log.warn("Rejected " + uuid + " (client " + handshake.clientVersion() + "): unsupported protocol " + handshake.protocolVersion());
             return;
         }
 

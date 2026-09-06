@@ -8,5 +8,6 @@ import gg.norisk.serverapi.packet.Packet;
  *
  * @param gamemode display name such as {@code "Bedwars"} or {@code "Lobby"}
  */
+@NrcPacket
 public record GamemodePacket(String gamemode) implements Packet {
 }

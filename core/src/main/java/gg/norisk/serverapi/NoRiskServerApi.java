@@ -1,6 +1,7 @@
 package gg.norisk.serverapi;
 
 import gg.norisk.serverapi.packet.Packet;
+import gg.norisk.serverapi.packet.protocol.ProtocolVersion;
 import gg.norisk.serverapi.internal.NoRiskServerApiImpl;
 
 import java.util.Collection;
@@ -13,8 +14,8 @@ import java.util.function.Consumer;
 public interface NoRiskServerApi {
 
     String CHANNEL = "nrc:server_api";
-    int PROTOCOL_VERSION = 1;
-    List<Integer> SUPPORTED_PROTOCOL_VERSIONS = List.of(PROTOCOL_VERSION);
+    int PROTOCOL_VERSION = ProtocolVersion.V1.number();
+    List<Integer> SUPPORTED_PROTOCOL_VERSIONS = ProtocolVersion.supportedNumbers();
     String API_VERSION = PROTOCOL_VERSION + ".0.0";
     long REQUEST_TIMEOUT_SECONDS = 30;
 
