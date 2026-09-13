@@ -1,13 +1,13 @@
 package gg.norisk.serverapi.bungeecord.internal.listener;
 
 import gg.norisk.serverapi.NoRiskServerApi;
+import lombok.NonNull;
 import net.md_5.bungee.api.connection.ProxiedPlayer;
 import net.md_5.bungee.api.event.PluginMessageEvent;
 import net.md_5.bungee.api.plugin.Listener;
 import net.md_5.bungee.event.EventHandler;
 
 import java.nio.charset.StandardCharsets;
-import java.util.Objects;
 
 public final class PluginMessageListener implements Listener {
 
@@ -16,8 +16,8 @@ public final class PluginMessageListener implements Listener {
 
     private final NoRiskServerApi api;
 
-    public PluginMessageListener(NoRiskServerApi api) {
-        this.api = Objects.requireNonNull(api, "api");
+    public PluginMessageListener(@NonNull NoRiskServerApi api) {
+        this.api = api;
     }
 
     @EventHandler

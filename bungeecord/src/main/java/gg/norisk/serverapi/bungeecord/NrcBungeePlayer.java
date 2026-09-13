@@ -4,6 +4,7 @@ import gg.norisk.serverapi.NrcPlayer;
 import gg.norisk.serverapi.packet.Packet;
 import gg.norisk.serverapi.packet.c2s.HandshakeResponsePacket;
 import lombok.Getter;
+import lombok.NonNull;
 import lombok.experimental.Accessors;
 import net.md_5.bungee.api.ProxyServer;
 import net.md_5.bungee.api.connection.ProxiedPlayer;
@@ -18,8 +19,8 @@ public final class NrcBungeePlayer {
 
     private final NrcPlayer handle;
 
-    public NrcBungeePlayer(NrcPlayer handle) {
-        this.handle = Objects.requireNonNull(handle, "handle");
+    public NrcBungeePlayer(@NonNull NrcPlayer handle) {
+        this.handle = handle;
     }
 
     public ProxiedPlayer player() {

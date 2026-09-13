@@ -4,6 +4,7 @@ import gg.norisk.serverapi.NrcPlayer;
 import gg.norisk.serverapi.packet.Packet;
 import gg.norisk.serverapi.packet.c2s.HandshakeResponsePacket;
 import lombok.Getter;
+import lombok.NonNull;
 import lombok.experimental.Accessors;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -20,9 +21,9 @@ public final class NrcFabricPlayer {
     private final NrcPlayer handle;
     private final Supplier<MinecraftServer> server;
 
-    public NrcFabricPlayer(NrcPlayer handle, Supplier<MinecraftServer> server) {
-        this.handle = Objects.requireNonNull(handle, "handle");
-        this.server = Objects.requireNonNull(server, "server");
+    public NrcFabricPlayer(@NonNull NrcPlayer handle, @NonNull Supplier<MinecraftServer> server) {
+        this.handle = handle;
+        this.server = server;
     }
 
     public ServerPlayer player() {

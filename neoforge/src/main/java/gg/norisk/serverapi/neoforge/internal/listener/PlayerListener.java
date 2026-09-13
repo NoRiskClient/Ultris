@@ -2,6 +2,7 @@ package gg.norisk.serverapi.neoforge.internal.listener;
 
 import gg.norisk.serverapi.NoRiskServerApi;
 import gg.norisk.serverapi.neoforge.internal.RawPayload;
+import lombok.NonNull;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -9,7 +10,6 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.registration.NetworkRegistry;
 
 import java.util.Map;
-import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -20,8 +20,8 @@ public final class PlayerListener {
     private final NoRiskServerApi api;
     private final Map<UUID, Integer> awaitingChannel = new ConcurrentHashMap<>();
 
-    public PlayerListener(NoRiskServerApi api) {
-        this.api = Objects.requireNonNull(api, "api");
+    public PlayerListener(@NonNull NoRiskServerApi api) {
+        this.api = api;
     }
 
     @SubscribeEvent

@@ -4,14 +4,15 @@ import gg.norisk.serverapi.NoRiskServerApi;
 import gg.norisk.serverapi.bungeecord.NoRiskBungeeApi;
 import gg.norisk.serverapi.bungeecord.NrcBungeePlayer;
 import gg.norisk.serverapi.packet.Packet;
+import lombok.NonNull;
 import net.md_5.bungee.api.connection.ProxiedPlayer;
 
+import java.time.Duration;
 import java.util.Collection;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.BiConsumer;
-import java.util.function.Consumer;
 
 public final class NoRiskBungeeApiImpl implements NoRiskBungeeApi {
 
@@ -19,8 +20,8 @@ public final class NoRiskBungeeApiImpl implements NoRiskBungeeApi {
 
     private final NoRiskServerApi coreApi;
 
-    public NoRiskBungeeApiImpl(NoRiskServerApi coreApi) {
-        this.coreApi = Objects.requireNonNull(coreApi, "coreApi");
+    public NoRiskBungeeApiImpl(@NonNull NoRiskServerApi coreApi) {
+        this.coreApi = coreApi;
     }
 
     public static NoRiskBungeeApiImpl create(NoRiskServerApi coreApi) {
@@ -69,21 +70,47 @@ public final class NoRiskBungeeApiImpl implements NoRiskBungeeApi {
     }
 
     @Override
-    public <T extends Packet> void on(Class<T> type, BiConsumer<NrcBungeePlayer, T> handler) {
-        Objects.requireNonNull(type, "type");
-        Objects.requireNonNull(handler, "handler");
+    public CompletableFuture<Optional<NrcBungeePlayer>> getNrc(ProxiedPlayer player) {
+        return player == null ? CompletableFuture.completedFuture(Optional.empty()) : getNrc(player.getUniqueId());
+    }
+
+    @Override
+    public CompletableFuture<Optional<NrcBungeePlayer>> getNrc(ProxiedPlayer player, Duration timeout) {
+        return player == null ? CompletableFuture.completedFuture(Optional.empty()) : getNrc(player.getUniqueId(), timeout);
+    }
+
+    @Override
+    public CompletableFuture<Optional<NrcBungeePlayer>> getNrc(UUID uuid) {
+        return uuid == null ? CompletableFuture.completedFuture(Optional.empty()) : coreApi.getNrc(uuid).thenApply(opt -> opt.map(NrcBungeePlayer::new));
+    }
+
+    @Override
+    public CompletableFuture<Optional<NrcBungeePlayer>> getNrc(UUID uuid, Duration timeout) {
+        return uuid == null ? CompletableFuture.completedFuture(Optional.empty()) : coreApi.getNrc(uuid, timeout).thenApply(opt -> opt.map(NrcBungeePlayer::new));
+    }
+
+    @Override
+    public CompletableFuture<Boolean> isNrc(ProxiedPlayer player) {
+        return player == null ? CompletableFuture.completedFuture(false) : isNrc(player.getUniqueId());
+    }
+
+    @Override
+    public CompletableFuture<Boolean> isNrc(ProxiedPlayer player, Duration timeout) {
+        return player == null ? CompletableFuture.completedFuture(false) : isNrc(player.getUniqueId(), timeout);
+    }
+
+    @Override
+    public CompletableFuture<Boolean> isNrc(UUID uuid) {
+        return uuid == null ? CompletableFuture.completedFuture(false) : coreApi.isNrc(uuid);
+    }
+
+    @Override
+    public CompletableFuture<Boolean> isNrc(UUID uuid, Duration timeout) {
+        return uuid == null ? CompletableFuture.completedFuture(false) : coreApi.isNrc(uuid, timeout);
+    }
+
+    @Override
+    public <T extends Packet> void on(@NonNull Class<T> type, @NonNull BiConsumer<NrcBungeePlayer, T> handler) {
         coreApi.on(type, (player, packet) -> handler.accept(new NrcBungeePlayer(player), packet));
-    }
-
-    @Override
-    public void onJoin(Consumer<NrcBungeePlayer> handler) {
-        Objects.requireNonNull(handler, "handler");
-        coreApi.onJoin(player -> handler.accept(new NrcBungeePlayer(player)));
-    }
-
-    @Override
-    public void onQuit(Consumer<NrcBungeePlayer> handler) {
-        Objects.requireNonNull(handler, "handler");
-        coreApi.onQuit(player -> handler.accept(new NrcBungeePlayer(player)));
     }
 }

@@ -88,8 +88,8 @@ public final class PluginMessageListener {
 
     private final NoRiskServerApi api;
 
-    public PluginMessageListener(NoRiskServerApi api) {
-        this.api = Objects.requireNonNull(api, "api");
+    public PluginMessageListener(@NonNull NoRiskServerApi api) {
+        this.api = api;
     }
 
     @OnEvent
@@ -107,8 +107,8 @@ public final class DisconnectListener {
 
     private final NoRiskServerApi api;
 
-    public DisconnectListener(NoRiskServerApi api) {
-        this.api = Objects.requireNonNull(api, "api");
+    public DisconnectListener(@NonNull NoRiskServerApi api) {
+        this.api = api;
     }
 
     @OnEvent

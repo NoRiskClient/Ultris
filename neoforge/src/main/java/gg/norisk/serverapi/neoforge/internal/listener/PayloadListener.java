@@ -2,18 +2,17 @@ package gg.norisk.serverapi.neoforge.internal.listener;
 
 import gg.norisk.serverapi.NoRiskServerApi;
 import gg.norisk.serverapi.neoforge.internal.RawPayload;
+import lombok.NonNull;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
-
-import java.util.Objects;
 
 public final class PayloadListener {
 
     private final NoRiskServerApi api;
 
-    public PayloadListener(NoRiskServerApi api) {
-        this.api = Objects.requireNonNull(api, "api");
+    public PayloadListener(@NonNull NoRiskServerApi api) {
+        this.api = api;
     }
 
     @SubscribeEvent

@@ -4,14 +4,15 @@ import gg.norisk.serverapi.NoRiskServerApi;
 import gg.norisk.serverapi.neoforge.NoRiskNeoForgeApi;
 import gg.norisk.serverapi.neoforge.NrcNeoForgePlayer;
 import gg.norisk.serverapi.packet.Packet;
+import lombok.NonNull;
 import net.minecraft.server.level.ServerPlayer;
 
+import java.time.Duration;
 import java.util.Collection;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.BiConsumer;
-import java.util.function.Consumer;
 
 public final class NoRiskNeoForgeApiImpl implements NoRiskNeoForgeApi {
 
@@ -19,8 +20,8 @@ public final class NoRiskNeoForgeApiImpl implements NoRiskNeoForgeApi {
 
     private final NoRiskServerApi coreApi;
 
-    public NoRiskNeoForgeApiImpl(NoRiskServerApi coreApi) {
-        this.coreApi = Objects.requireNonNull(coreApi, "coreApi");
+    public NoRiskNeoForgeApiImpl(@NonNull NoRiskServerApi coreApi) {
+        this.coreApi = coreApi;
     }
 
     public static NoRiskNeoForgeApiImpl create(NoRiskServerApi coreApi) {
@@ -63,21 +64,47 @@ public final class NoRiskNeoForgeApiImpl implements NoRiskNeoForgeApi {
     }
 
     @Override
-    public <T extends Packet> void on(Class<T> type, BiConsumer<NrcNeoForgePlayer, T> handler) {
-        Objects.requireNonNull(type, "type");
-        Objects.requireNonNull(handler, "handler");
+    public CompletableFuture<Optional<NrcNeoForgePlayer>> getNrc(ServerPlayer player) {
+        return player == null ? CompletableFuture.completedFuture(Optional.empty()) : getNrc(player.getUUID());
+    }
+
+    @Override
+    public CompletableFuture<Optional<NrcNeoForgePlayer>> getNrc(ServerPlayer player, Duration timeout) {
+        return player == null ? CompletableFuture.completedFuture(Optional.empty()) : getNrc(player.getUUID(), timeout);
+    }
+
+    @Override
+    public CompletableFuture<Optional<NrcNeoForgePlayer>> getNrc(UUID uuid) {
+        return uuid == null ? CompletableFuture.completedFuture(Optional.empty()) : coreApi.getNrc(uuid).thenApply(opt -> opt.map(NrcNeoForgePlayer::new));
+    }
+
+    @Override
+    public CompletableFuture<Optional<NrcNeoForgePlayer>> getNrc(UUID uuid, Duration timeout) {
+        return uuid == null ? CompletableFuture.completedFuture(Optional.empty()) : coreApi.getNrc(uuid, timeout).thenApply(opt -> opt.map(NrcNeoForgePlayer::new));
+    }
+
+    @Override
+    public CompletableFuture<Boolean> isNrc(ServerPlayer player) {
+        return player == null ? CompletableFuture.completedFuture(false) : isNrc(player.getUUID());
+    }
+
+    @Override
+    public CompletableFuture<Boolean> isNrc(ServerPlayer player, Duration timeout) {
+        return player == null ? CompletableFuture.completedFuture(false) : isNrc(player.getUUID(), timeout);
+    }
+
+    @Override
+    public CompletableFuture<Boolean> isNrc(UUID uuid) {
+        return uuid == null ? CompletableFuture.completedFuture(false) : coreApi.isNrc(uuid);
+    }
+
+    @Override
+    public CompletableFuture<Boolean> isNrc(UUID uuid, Duration timeout) {
+        return uuid == null ? CompletableFuture.completedFuture(false) : coreApi.isNrc(uuid, timeout);
+    }
+
+    @Override
+    public <T extends Packet> void on(@NonNull Class<T> type, @NonNull BiConsumer<NrcNeoForgePlayer, T> handler) {
         coreApi.on(type, (player, packet) -> handler.accept(new NrcNeoForgePlayer(player), packet));
-    }
-
-    @Override
-    public void onJoin(Consumer<NrcNeoForgePlayer> handler) {
-        Objects.requireNonNull(handler, "handler");
-        coreApi.onJoin(player -> handler.accept(new NrcNeoForgePlayer(player)));
-    }
-
-    @Override
-    public void onQuit(Consumer<NrcNeoForgePlayer> handler) {
-        Objects.requireNonNull(handler, "handler");
-        coreApi.onQuit(player -> handler.accept(new NrcNeoForgePlayer(player)));
     }
 }

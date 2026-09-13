@@ -1,19 +1,18 @@
 package gg.norisk.serverapi.bukkit.internal.listener;
 
 import gg.norisk.serverapi.NoRiskServerApi;
+import lombok.NonNull;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRegisterChannelEvent;
 
-import java.util.Objects;
-
 public final class PlayerListener implements Listener {
 
     private final NoRiskServerApi api;
 
-    public PlayerListener(NoRiskServerApi api) {
-        this.api = Objects.requireNonNull(api, "api");
+    public PlayerListener(@NonNull NoRiskServerApi api) {
+        this.api = api;
     }
 
     @EventHandler

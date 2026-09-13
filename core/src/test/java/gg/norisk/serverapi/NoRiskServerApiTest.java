@@ -18,6 +18,7 @@ import java.awt.Color;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
@@ -56,21 +57,51 @@ class NoRiskServerApiTest {
         assertEquals(List.of(1), handshake.supportedProtocolVersions());
         assertEquals("1.0.0", handshake.apiVersion());
 
-        List<NrcPlayer> joined = new ArrayList<>();
-        api.onJoin(joined::add);
+        CompletableFuture<Optional<NrcPlayer>> playerFuture = api.getNrc(uuid);
+        CompletableFuture<Boolean> isNrcFuture = api.isNrc(uuid);
         api.handleMessage(uuid, fromClient(null, new HandshakeResponsePacket(1, "3.0.0", "1.21.11", "fabric")));
 
         assertTrue(api.isNrcPlayer(uuid));
-        assertEquals(1, joined.size());
+        assertTrue(isNrcFuture.get());
+        assertTrue(playerFuture.get().isPresent());
+        assertEquals("fabric", playerFuture.get().get().handshake().loader());
         assertEquals("fabric", api.player(uuid).orElseThrow().handshake().loader());
     }
 
     @Test
-    void handshakeRejectsUnsupportedProtocolSilently() {
+    void handshakeRejectsUnsupportedProtocolSilently() throws Exception {
         int before = sent.size();
+        CompletableFuture<Boolean> isNrcFuture = api.isNrc(uuid);
         api.handleMessage(uuid, fromClient(null, new HandshakeResponsePacket(99, "9.9.9", "1.21.11", "fabric")));
         assertFalse(api.isNrcPlayer(uuid));
+        assertFalse(isNrcFuture.get());
         assertEquals(before, sent.size());
+    }
+
+    @Test
+    void handshakeTimeoutResolvesToEmpty() throws Exception {
+        UUID nonNrcUuid = UUID.randomUUID();
+        CompletableFuture<Optional<NrcPlayer>> future = api.getNrc(nonNrcUuid, java.time.Duration.ofMillis(50));
+        CompletableFuture<Boolean> isNrc = api.isNrc(nonNrcUuid, java.time.Duration.ofMillis(50));
+        assertTrue(future.get().isEmpty());
+        assertFalse(isNrc.get());
+    }
+
+    @Test
+    void quitBeforeHandshakeResolvesToEmpty() throws Exception {
+        UUID quittingUuid = UUID.randomUUID();
+        CompletableFuture<Optional<NrcPlayer>> future = api.getNrc(quittingUuid);
+        CompletableFuture<Boolean> isNrc = api.isNrc(quittingUuid);
+        api.handleQuit(quittingUuid);
+        assertTrue(future.get().isEmpty());
+        assertFalse(isNrc.get());
+    }
+
+    @Test
+    void getNrcForAlreadyHandshakedPlayerReturnsCompletedFuture() throws Exception {
+        api.handleMessage(uuid, fromClient(null, new HandshakeResponsePacket(1, "3.0.0", "1.21.11", "fabric")));
+        assertTrue(api.getNrc(uuid).get().isPresent());
+        assertTrue(api.isNrc(uuid).get());
     }
 
     @Test

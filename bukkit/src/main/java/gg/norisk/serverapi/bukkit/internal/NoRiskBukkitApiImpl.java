@@ -4,14 +4,15 @@ import gg.norisk.serverapi.NoRiskServerApi;
 import gg.norisk.serverapi.bukkit.NoRiskBukkitApi;
 import gg.norisk.serverapi.bukkit.NrcBukkitPlayer;
 import gg.norisk.serverapi.packet.Packet;
+import lombok.NonNull;
 import org.bukkit.entity.Player;
 
+import java.time.Duration;
 import java.util.Collection;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.BiConsumer;
-import java.util.function.Consumer;
 
 public final class NoRiskBukkitApiImpl implements NoRiskBukkitApi {
 
@@ -19,8 +20,8 @@ public final class NoRiskBukkitApiImpl implements NoRiskBukkitApi {
 
     private final NoRiskServerApi coreApi;
 
-    public NoRiskBukkitApiImpl(NoRiskServerApi coreApi) {
-        this.coreApi = Objects.requireNonNull(coreApi, "coreApi");
+    public NoRiskBukkitApiImpl(@NonNull NoRiskServerApi coreApi) {
+        this.coreApi = coreApi;
     }
 
     public static NoRiskBukkitApiImpl create(NoRiskServerApi coreApi) {
@@ -63,21 +64,47 @@ public final class NoRiskBukkitApiImpl implements NoRiskBukkitApi {
     }
 
     @Override
-    public <T extends Packet> void on(Class<T> type, BiConsumer<NrcBukkitPlayer, T> handler) {
-        Objects.requireNonNull(type, "type");
-        Objects.requireNonNull(handler, "handler");
+    public CompletableFuture<Optional<NrcBukkitPlayer>> getNrc(Player player) {
+        return player == null ? CompletableFuture.completedFuture(Optional.empty()) : getNrc(player.getUniqueId());
+    }
+
+    @Override
+    public CompletableFuture<Optional<NrcBukkitPlayer>> getNrc(Player player, Duration timeout) {
+        return player == null ? CompletableFuture.completedFuture(Optional.empty()) : getNrc(player.getUniqueId(), timeout);
+    }
+
+    @Override
+    public CompletableFuture<Optional<NrcBukkitPlayer>> getNrc(UUID uuid) {
+        return uuid == null ? CompletableFuture.completedFuture(Optional.empty()) : coreApi.getNrc(uuid).thenApply(opt -> opt.map(NrcBukkitPlayer::new));
+    }
+
+    @Override
+    public CompletableFuture<Optional<NrcBukkitPlayer>> getNrc(UUID uuid, Duration timeout) {
+        return uuid == null ? CompletableFuture.completedFuture(Optional.empty()) : coreApi.getNrc(uuid, timeout).thenApply(opt -> opt.map(NrcBukkitPlayer::new));
+    }
+
+    @Override
+    public CompletableFuture<Boolean> isNrc(Player player) {
+        return player == null ? CompletableFuture.completedFuture(false) : isNrc(player.getUniqueId());
+    }
+
+    @Override
+    public CompletableFuture<Boolean> isNrc(Player player, Duration timeout) {
+        return player == null ? CompletableFuture.completedFuture(false) : isNrc(player.getUniqueId(), timeout);
+    }
+
+    @Override
+    public CompletableFuture<Boolean> isNrc(UUID uuid) {
+        return uuid == null ? CompletableFuture.completedFuture(false) : coreApi.isNrc(uuid);
+    }
+
+    @Override
+    public CompletableFuture<Boolean> isNrc(UUID uuid, Duration timeout) {
+        return uuid == null ? CompletableFuture.completedFuture(false) : coreApi.isNrc(uuid, timeout);
+    }
+
+    @Override
+    public <T extends Packet> void on(@NonNull Class<T> type, @NonNull BiConsumer<NrcBukkitPlayer, T> handler) {
         coreApi.on(type, (player, packet) -> handler.accept(new NrcBukkitPlayer(player), packet));
-    }
-
-    @Override
-    public void onJoin(Consumer<NrcBukkitPlayer> handler) {
-        Objects.requireNonNull(handler, "handler");
-        coreApi.onJoin(player -> handler.accept(new NrcBukkitPlayer(player)));
-    }
-
-    @Override
-    public void onQuit(Consumer<NrcBukkitPlayer> handler) {
-        Objects.requireNonNull(handler, "handler");
-        coreApi.onQuit(player -> handler.accept(new NrcBukkitPlayer(player)));
     }
 }

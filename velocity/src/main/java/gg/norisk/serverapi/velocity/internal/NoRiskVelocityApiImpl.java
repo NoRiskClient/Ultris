@@ -7,13 +7,14 @@ import gg.norisk.serverapi.NrcPlayer;
 import gg.norisk.serverapi.packet.Packet;
 import gg.norisk.serverapi.velocity.NoRiskVelocityApi;
 import gg.norisk.serverapi.velocity.NrcVelocityPlayer;
+import lombok.NonNull;
 
+import java.time.Duration;
 import java.util.Collection;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.BiConsumer;
-import java.util.function.Consumer;
 
 public final class NoRiskVelocityApiImpl implements NoRiskVelocityApi {
 
@@ -22,9 +23,9 @@ public final class NoRiskVelocityApiImpl implements NoRiskVelocityApi {
     private final NoRiskServerApi coreApi;
     private final ProxyServer proxy;
 
-    public NoRiskVelocityApiImpl(NoRiskServerApi coreApi, ProxyServer proxy) {
-        this.coreApi = Objects.requireNonNull(coreApi, "coreApi");
-        this.proxy = Objects.requireNonNull(proxy, "proxy");
+    public NoRiskVelocityApiImpl(@NonNull NoRiskServerApi coreApi, @NonNull ProxyServer proxy) {
+        this.coreApi = coreApi;
+        this.proxy = proxy;
     }
 
     public static NoRiskVelocityApiImpl create(NoRiskServerApi coreApi, ProxyServer proxy) {
@@ -71,21 +72,47 @@ public final class NoRiskVelocityApiImpl implements NoRiskVelocityApi {
     }
 
     @Override
-    public <T extends Packet> void on(Class<T> type, BiConsumer<NrcVelocityPlayer, T> handler) {
-        Objects.requireNonNull(type, "type");
-        Objects.requireNonNull(handler, "handler");
+    public CompletableFuture<Optional<NrcVelocityPlayer>> getNrc(Player player) {
+        return player == null ? CompletableFuture.completedFuture(Optional.empty()) : getNrc(player.getUniqueId());
+    }
+
+    @Override
+    public CompletableFuture<Optional<NrcVelocityPlayer>> getNrc(Player player, Duration timeout) {
+        return player == null ? CompletableFuture.completedFuture(Optional.empty()) : getNrc(player.getUniqueId(), timeout);
+    }
+
+    @Override
+    public CompletableFuture<Optional<NrcVelocityPlayer>> getNrc(UUID uuid) {
+        return uuid == null ? CompletableFuture.completedFuture(Optional.empty()) : coreApi.getNrc(uuid).thenApply(opt -> opt.map(this::wrap));
+    }
+
+    @Override
+    public CompletableFuture<Optional<NrcVelocityPlayer>> getNrc(UUID uuid, Duration timeout) {
+        return uuid == null ? CompletableFuture.completedFuture(Optional.empty()) : coreApi.getNrc(uuid, timeout).thenApply(opt -> opt.map(this::wrap));
+    }
+
+    @Override
+    public CompletableFuture<Boolean> isNrc(Player player) {
+        return player == null ? CompletableFuture.completedFuture(false) : isNrc(player.getUniqueId());
+    }
+
+    @Override
+    public CompletableFuture<Boolean> isNrc(Player player, Duration timeout) {
+        return player == null ? CompletableFuture.completedFuture(false) : isNrc(player.getUniqueId(), timeout);
+    }
+
+    @Override
+    public CompletableFuture<Boolean> isNrc(UUID uuid) {
+        return uuid == null ? CompletableFuture.completedFuture(false) : coreApi.isNrc(uuid);
+    }
+
+    @Override
+    public CompletableFuture<Boolean> isNrc(UUID uuid, Duration timeout) {
+        return uuid == null ? CompletableFuture.completedFuture(false) : coreApi.isNrc(uuid, timeout);
+    }
+
+    @Override
+    public <T extends Packet> void on(@NonNull Class<T> type, @NonNull BiConsumer<NrcVelocityPlayer, T> handler) {
         coreApi.on(type, (player, packet) -> handler.accept(wrap(player), packet));
-    }
-
-    @Override
-    public void onJoin(Consumer<NrcVelocityPlayer> handler) {
-        Objects.requireNonNull(handler, "handler");
-        coreApi.onJoin(player -> handler.accept(wrap(player)));
-    }
-
-    @Override
-    public void onQuit(Consumer<NrcVelocityPlayer> handler) {
-        Objects.requireNonNull(handler, "handler");
-        coreApi.onQuit(player -> handler.accept(wrap(player)));
     }
 }

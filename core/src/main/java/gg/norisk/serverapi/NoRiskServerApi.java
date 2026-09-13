@@ -4,12 +4,13 @@ import gg.norisk.serverapi.packet.Packet;
 import gg.norisk.serverapi.packet.protocol.ProtocolVersion;
 import gg.norisk.serverapi.internal.NoRiskServerApiImpl;
 
+import java.time.Duration;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.BiConsumer;
-import java.util.function.Consumer;
 
 public interface NoRiskServerApi {
 
@@ -18,6 +19,8 @@ public interface NoRiskServerApi {
     List<Integer> SUPPORTED_PROTOCOL_VERSIONS = ProtocolVersion.supportedNumbers();
     String API_VERSION = PROTOCOL_VERSION + ".0.0";
     long REQUEST_TIMEOUT_SECONDS = 30;
+    long HANDSHAKE_TIMEOUT_SECONDS = 10;
+    Duration DEFAULT_HANDSHAKE_TIMEOUT = Duration.ofSeconds(HANDSHAKE_TIMEOUT_SECONDS);
 
     static NoRiskServerApi create(Platform platform) {
         return NoRiskServerApiImpl.create(platform);
@@ -37,11 +40,15 @@ public interface NoRiskServerApi {
 
     Collection<NrcPlayer> players();
 
+    CompletableFuture<Optional<NrcPlayer>> getNrc(UUID uuid);
+
+    CompletableFuture<Optional<NrcPlayer>> getNrc(UUID uuid, Duration timeout);
+
+    CompletableFuture<Boolean> isNrc(UUID uuid);
+
+    CompletableFuture<Boolean> isNrc(UUID uuid, Duration timeout);
+
     <T extends Packet> void on(Class<T> packetClass, BiConsumer<NrcPlayer, T> handler);
-
-    void onJoin(Consumer<NrcPlayer> handler);
-
-    void onQuit(Consumer<NrcPlayer> handler);
 
     void handleChannelRegistered(UUID uuid);
 

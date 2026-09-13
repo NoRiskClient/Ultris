@@ -1,12 +1,12 @@
 package gg.norisk.serverapi.internal;
 
 import java.io.IOException;
+import java.time.Duration;
 import java.util.Collection;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BiConsumer;
-import java.util.function.Consumer;
 
 import gg.norisk.serverapi.NoRiskServerApi;
 import gg.norisk.serverapi.NrcPlayer;
@@ -36,7 +36,7 @@ public final class NoRiskServerApiImpl implements NoRiskServerApi {
         this.sessions = new SessionManager();
         this.requests = new RequestTracker(NoRiskServerApi.REQUEST_TIMEOUT_SECONDS);
         this.dispatcher = new PacketDispatcher();
-        this.handshake = new HandshakeHandler(platform, sessions, dispatcher);
+        this.handshake = new HandshakeHandler(platform, sessions);
     }
 
     public static NoRiskServerApiImpl create(Platform platform) {
@@ -69,18 +69,32 @@ public final class NoRiskServerApiImpl implements NoRiskServerApi {
     }
 
     @Override
+    public CompletableFuture<Optional<NrcPlayer>> getNrc(UUID uuid) {
+        return getNrc(uuid, DEFAULT_HANDSHAKE_TIMEOUT);
+    }
+
+    @Override
+    public CompletableFuture<Optional<NrcPlayer>> getNrc(UUID uuid, Duration timeout) {
+        Optional<NrcPlayer> player = sessions.player(uuid);
+        if (player.isPresent()) {
+            return CompletableFuture.completedFuture(player);
+        }
+        return handshake.track(uuid, timeout);
+    }
+
+    @Override
+    public CompletableFuture<Boolean> isNrc(UUID uuid) {
+        return isNrc(uuid, DEFAULT_HANDSHAKE_TIMEOUT);
+    }
+
+    @Override
+    public CompletableFuture<Boolean> isNrc(UUID uuid, Duration timeout) {
+        return getNrc(uuid, timeout).thenApply(Optional::isPresent);
+    }
+
+    @Override
     public <T extends Packet> void on(Class<T> packetClass, BiConsumer<NrcPlayer, T> handler) {
         dispatcher.on(packetClass, handler);
-    }
-
-    @Override
-    public void onJoin(Consumer<NrcPlayer> handler) {
-        sessions.addJoinHandler(handler);
-    }
-
-    @Override
-    public void onQuit(Consumer<NrcPlayer> handler) {
-        sessions.addQuitHandler(handler);
     }
 
     @Override
@@ -116,7 +130,8 @@ public final class NoRiskServerApiImpl implements NoRiskServerApi {
 
     @Override
     public void handleQuit(UUID uuid) {
-        sessions.quit(uuid, (handler, player) -> dispatcher.invoke(() -> handler.accept(player)));
+        sessions.remove(uuid);
+        handshake.abort(uuid);
     }
 
     public void send(UUID uuid, String requestId, Packet packet, ProtocolVersion version) {

@@ -4,6 +4,7 @@ import gg.norisk.serverapi.NrcPlayer;
 import gg.norisk.serverapi.packet.Packet;
 import gg.norisk.serverapi.packet.c2s.HandshakeResponsePacket;
 import lombok.Getter;
+import lombok.NonNull;
 import lombok.experimental.Accessors;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -18,8 +19,8 @@ public final class NrcBukkitPlayer {
 
     private final NrcPlayer handle;
 
-    public NrcBukkitPlayer(NrcPlayer handle) {
-        this.handle = Objects.requireNonNull(handle, "handle");
+    public NrcBukkitPlayer(@NonNull NrcPlayer handle) {
+        this.handle = handle;
     }
 
     public Player player() {

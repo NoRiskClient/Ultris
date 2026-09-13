@@ -4,6 +4,7 @@ import gg.norisk.serverapi.NrcPlayer;
 import gg.norisk.serverapi.packet.Packet;
 import gg.norisk.serverapi.packet.c2s.HandshakeResponsePacket;
 import lombok.Getter;
+import lombok.NonNull;
 import lombok.experimental.Accessors;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -19,8 +20,8 @@ public final class NrcForgePlayer {
 
     private final NrcPlayer handle;
 
-    public NrcForgePlayer(NrcPlayer handle) {
-        this.handle = Objects.requireNonNull(handle, "handle");
+    public NrcForgePlayer(@NonNull NrcPlayer handle) {
+        this.handle = handle;
     }
 
     public ServerPlayer player() {

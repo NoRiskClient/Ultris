@@ -18,6 +18,9 @@ import org.bukkit.Location;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.awt.Color;
@@ -25,22 +28,26 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
-public final class NrcExamplePlugin extends JavaPlugin {
+public final class NrcExamplePlugin extends JavaPlugin implements Listener {
 
     private NoRiskBukkitApi api;
 
     @Override
     public void onEnable() {
         api = NoRiskBukkitApi.get();
-        api.onJoin(player -> {
-            getLogger().info(player.player().getName() + " joined with NoRisk Client " + player.handshake().clientVersion()
-                    + " on " + player.handshake().loader() + " " + player.handshake().minecraftVersion());
-            player.send(new ToastPacket("NoRisk Server API", "Handshake complete, protocol " + player.protocolVersion(), true, true, player.uuid(), ToastType.SUCCESS));
-        });
-        api.onQuit(player -> getLogger().info(player.uuid() + " left"));
+        getServer().getPluginManager().registerEvents(this, this);
         api.on(AckPacket.class, (player, ack) -> getLogger().info(player.uuid() + " acked a request"));
         api.on(InputbarResponsePacket.class, (player, response) ->
                 getLogger().info(player.uuid() + " answered an inputbar outside of a request: " + response));
+    }
+
+    @EventHandler
+    public void onPlayerJoin(PlayerJoinEvent event) {
+        api.getNrc(event.getPlayer()).thenAccept(optionalPlayer -> optionalPlayer.ifPresent(player -> {
+            getLogger().info(player.player().getName() + " joined with NoRisk Client " + player.handshake().clientVersion()
+                    + " on " + player.handshake().loader() + " " + player.handshake().minecraftVersion());
+            player.send(new ToastPacket("NoRisk Server API", "Handshake complete, protocol " + player.protocolVersion(), true, true, player.uuid(), ToastType.SUCCESS));
+        }));
     }
 
     @Override

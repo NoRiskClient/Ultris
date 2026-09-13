@@ -6,6 +6,7 @@ import gg.norisk.serverapi.NrcPlayer;
 import gg.norisk.serverapi.packet.Packet;
 import gg.norisk.serverapi.packet.c2s.HandshakeResponsePacket;
 import lombok.Getter;
+import lombok.NonNull;
 import lombok.experimental.Accessors;
 
 import java.util.Objects;
@@ -20,9 +21,9 @@ public final class NrcVelocityPlayer {
     private final NrcPlayer handle;
     private final ProxyServer proxy;
 
-    public NrcVelocityPlayer(NrcPlayer handle, ProxyServer proxy) {
-        this.handle = Objects.requireNonNull(handle, "handle");
-        this.proxy = Objects.requireNonNull(proxy, "proxy");
+    public NrcVelocityPlayer(@NonNull NrcPlayer handle, @NonNull ProxyServer proxy) {
+        this.handle = handle;
+        this.proxy = proxy;
     }
 
     public Optional<Player> player() {

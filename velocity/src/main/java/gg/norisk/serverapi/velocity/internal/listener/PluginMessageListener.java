@@ -6,17 +6,16 @@ import com.velocitypowered.api.event.player.PlayerChannelRegisterEvent;
 import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.messages.ChannelIdentifier;
 import gg.norisk.serverapi.NoRiskServerApi;
-
-import java.util.Objects;
+import lombok.NonNull;
 
 public final class PluginMessageListener {
 
     private final NoRiskServerApi api;
     private final ChannelIdentifier channel;
 
-    public PluginMessageListener(NoRiskServerApi api, ChannelIdentifier channel) {
-        this.api = Objects.requireNonNull(api, "api");
-        this.channel = Objects.requireNonNull(channel, "channel");
+    public PluginMessageListener(@NonNull NoRiskServerApi api, @NonNull ChannelIdentifier channel) {
+        this.api = api;
+        this.channel = channel;
     }
 
     @Subscribe
