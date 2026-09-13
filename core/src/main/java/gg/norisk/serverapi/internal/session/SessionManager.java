@@ -2,8 +2,6 @@ package gg.norisk.serverapi.internal.session;
 
 import gg.norisk.serverapi.NrcPlayer;
 
-import java.util.Collection;
-import java.util.Collections;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -14,14 +12,6 @@ public final class SessionManager {
 
     public Optional<NrcPlayer> player(UUID uuid) {
         return Optional.ofNullable(players.get(uuid));
-    }
-
-    public boolean contains(UUID uuid) {
-        return players.containsKey(uuid);
-    }
-
-    public Collection<NrcPlayer> players() {
-        return Collections.unmodifiableCollection(players.values());
     }
 
     public void add(NrcPlayer player) {

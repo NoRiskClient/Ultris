@@ -7,8 +7,6 @@ import gg.norisk.serverapi.packet.Packet;
 import lombok.NonNull;
 import net.minecraft.server.level.ServerPlayer;
 
-import java.time.Duration;
-import java.util.Collection;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -39,38 +37,8 @@ public final class NoRiskForgeApiImpl implements NoRiskForgeApi {
     }
 
     @Override
-    public Optional<NrcForgePlayer> player(ServerPlayer player) {
-        return player == null ? Optional.empty() : player(player.getUUID());
-    }
-
-    @Override
-    public Optional<NrcForgePlayer> player(UUID uuid) {
-        return uuid == null ? Optional.empty() : coreApi.player(uuid).map(NrcForgePlayer::new);
-    }
-
-    @Override
-    public boolean isNrcPlayer(ServerPlayer player) {
-        return player != null && isNrcPlayer(player.getUUID());
-    }
-
-    @Override
-    public boolean isNrcPlayer(UUID uuid) {
-        return uuid != null && coreApi.isNrcPlayer(uuid);
-    }
-
-    @Override
-    public Collection<NrcForgePlayer> players() {
-        return coreApi.players().stream().map(NrcForgePlayer::new).toList();
-    }
-
-    @Override
     public CompletableFuture<Optional<NrcForgePlayer>> getNrc(ServerPlayer player) {
         return player == null ? CompletableFuture.completedFuture(Optional.empty()) : getNrc(player.getUUID());
-    }
-
-    @Override
-    public CompletableFuture<Optional<NrcForgePlayer>> getNrc(ServerPlayer player, Duration timeout) {
-        return player == null ? CompletableFuture.completedFuture(Optional.empty()) : getNrc(player.getUUID(), timeout);
     }
 
     @Override
@@ -79,28 +47,13 @@ public final class NoRiskForgeApiImpl implements NoRiskForgeApi {
     }
 
     @Override
-    public CompletableFuture<Optional<NrcForgePlayer>> getNrc(UUID uuid, Duration timeout) {
-        return uuid == null ? CompletableFuture.completedFuture(Optional.empty()) : coreApi.getNrc(uuid, timeout).thenApply(opt -> opt.map(NrcForgePlayer::new));
-    }
-
-    @Override
     public CompletableFuture<Boolean> isNrc(ServerPlayer player) {
         return player == null ? CompletableFuture.completedFuture(false) : isNrc(player.getUUID());
     }
 
     @Override
-    public CompletableFuture<Boolean> isNrc(ServerPlayer player, Duration timeout) {
-        return player == null ? CompletableFuture.completedFuture(false) : isNrc(player.getUUID(), timeout);
-    }
-
-    @Override
     public CompletableFuture<Boolean> isNrc(UUID uuid) {
         return uuid == null ? CompletableFuture.completedFuture(false) : coreApi.isNrc(uuid);
-    }
-
-    @Override
-    public CompletableFuture<Boolean> isNrc(UUID uuid, Duration timeout) {
-        return uuid == null ? CompletableFuture.completedFuture(false) : coreApi.isNrc(uuid, timeout);
     }
 
     @Override

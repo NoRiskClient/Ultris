@@ -61,11 +61,9 @@ class NoRiskServerApiTest {
         CompletableFuture<Boolean> isNrcFuture = api.isNrc(uuid);
         api.handleMessage(uuid, fromClient(null, new HandshakeResponsePacket(1, "3.0.0", "1.21.11", "fabric")));
 
-        assertTrue(api.isNrcPlayer(uuid));
         assertTrue(isNrcFuture.get());
         assertTrue(playerFuture.get().isPresent());
         assertEquals("fabric", playerFuture.get().get().handshake().loader());
-        assertEquals("fabric", api.player(uuid).orElseThrow().handshake().loader());
     }
 
     @Test
@@ -73,18 +71,8 @@ class NoRiskServerApiTest {
         int before = sent.size();
         CompletableFuture<Boolean> isNrcFuture = api.isNrc(uuid);
         api.handleMessage(uuid, fromClient(null, new HandshakeResponsePacket(99, "9.9.9", "1.21.11", "fabric")));
-        assertFalse(api.isNrcPlayer(uuid));
         assertFalse(isNrcFuture.get());
         assertEquals(before, sent.size());
-    }
-
-    @Test
-    void handshakeTimeoutResolvesToEmpty() throws Exception {
-        UUID nonNrcUuid = UUID.randomUUID();
-        CompletableFuture<Optional<NrcPlayer>> future = api.getNrc(nonNrcUuid, java.time.Duration.ofMillis(50));
-        CompletableFuture<Boolean> isNrc = api.isNrc(nonNrcUuid, java.time.Duration.ofMillis(50));
-        assertTrue(future.get().isEmpty());
-        assertFalse(isNrc.get());
     }
 
     @Test
@@ -116,7 +104,7 @@ class NoRiskServerApiTest {
     @Test
     void requestResponseRoundtripAndEventDispatch() throws Exception {
         api.handleMessage(uuid, fromClient(null, new HandshakeResponsePacket(1, "3.0.0", "1.8.9", "forge")));
-        NrcPlayer player = api.player(uuid).orElseThrow();
+        NrcPlayer player = api.getNrc(uuid).get().orElseThrow();
 
         CompletableFuture<InputbarResponsePacket> future = player.request(new InputbarPacket("Name?", "", 16), InputbarResponsePacket.class);
         PacketCodec.Envelope envelope = PacketCodec.decode(sent.get(sent.size() - 1));
@@ -136,7 +124,7 @@ class NoRiskServerApiTest {
         assertNull(PacketCodec.decode(sent.get(sent.size() - 1)).id());
 
         api.handleQuit(uuid);
-        assertFalse(api.isNrcPlayer(uuid));
+        assertFalse(api.isNrc(uuid).get());
     }
 
     @Test

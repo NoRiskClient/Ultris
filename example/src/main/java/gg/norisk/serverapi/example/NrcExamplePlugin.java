@@ -26,7 +26,6 @@ import org.bukkit.plugin.java.JavaPlugin;
 import java.awt.Color;
 import java.util.List;
 import java.util.Locale;
-import java.util.Optional;
 
 public final class NrcExamplePlugin extends JavaPlugin implements Listener {
 
@@ -53,45 +52,43 @@ public final class NrcExamplePlugin extends JavaPlugin implements Listener {
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (args.length == 0) {
-            sender.sendMessage("/nrcapi <players|toast|gamemode|modules|wheel|inputbar|beacon|all>");
-            return true;
-        }
-        String sub = args[0].toLowerCase(Locale.ROOT);
-        if (sub.equals("players")) {
-            sender.sendMessage("NoRisk players: " + api.players().size());
-            api.players().forEach(p -> sender.sendMessage(" - " + p.uuid() + " " + p.handshake()));
+            sender.sendMessage("/nrcapi <toast|gamemode|modules|wheel|inputbar|beacon|all>");
             return true;
         }
         if (!(sender instanceof Player bukkitPlayer)) {
             sender.sendMessage("Players only");
             return true;
         }
-        Optional<NrcBukkitPlayer> nrc = api.player(bukkitPlayer);
-        if (nrc.isEmpty()) {
-            sender.sendMessage("You are not connected with a NoRisk Client that finished the handshake");
-            return true;
-        }
-        NrcBukkitPlayer player = nrc.get();
-        switch (sub) {
-            case "toast" -> toast(player);
-            case "gamemode" -> player.send(new GamemodePacket(args.length > 1 ? String.join(" ", List.of(args).subList(1, args.length)) : "Bedwars"));
-            case "modules" -> player.send(new ModuleDeactivatePacket(List.of(Module.FULL_BRIGHT, Module.ZOOM, Module.FREE_LOOK)));
-            case "wheel" -> {
-                player.send(new WheelPacket("Spawn", "/spawn"));
-                player.send(new WheelPacket("Ping", "/nrcapi toast"));
+        String sub = args[0].toLowerCase(Locale.ROOT);
+        api.getNrc(bukkitPlayer).thenAccept(opt -> {
+            if (opt.isEmpty()) {
+                getServer().getScheduler().runTask(this, () -> sender.sendMessage("You are not connected with a NoRisk Client that finished the handshake"));
+                return;
             }
-            case "inputbar" -> inputbar(player);
-            case "beacon" -> beacon(player);
-            case "all" -> {
-                toast(player);
-                player.send(new GamemodePacket("Bedwars"));
-                player.send(new ModuleDeactivatePacket(List.of(Module.FULL_BRIGHT, Module.ZOOM)));
-                player.send(new WheelPacket("Spawn", "/spawn"));
-                beacon(player);
-                inputbar(player);
-            }
-            default -> sender.sendMessage("Unknown packet " + sub);
-        }
+            NrcBukkitPlayer player = opt.get();
+            getServer().getScheduler().runTask(this, () -> {
+                switch (sub) {
+                    case "toast" -> toast(player);
+                    case "gamemode" -> player.send(new GamemodePacket(args.length > 1 ? String.join(" ", List.of(args).subList(1, args.length)) : "Bedwars"));
+                    case "modules" -> player.send(new ModuleDeactivatePacket(List.of(Module.FULL_BRIGHT, Module.ZOOM, Module.FREE_LOOK)));
+                    case "wheel" -> {
+                        player.send(new WheelPacket("Spawn", "/spawn"));
+                        player.send(new WheelPacket("Ping", "/nrcapi toast"));
+                    }
+                    case "inputbar" -> inputbar(player);
+                    case "beacon" -> beacon(player);
+                    case "all" -> {
+                        toast(player);
+                        player.send(new GamemodePacket("Bedwars"));
+                        player.send(new ModuleDeactivatePacket(List.of(Module.FULL_BRIGHT, Module.ZOOM)));
+                        player.send(new WheelPacket("Spawn", "/spawn"));
+                        beacon(player);
+                        inputbar(player);
+                    }
+                    default -> sender.sendMessage("Unknown packet " + sub);
+                }
+            });
+        });
         return true;
     }
 
