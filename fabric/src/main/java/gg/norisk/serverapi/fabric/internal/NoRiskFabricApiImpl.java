@@ -52,7 +52,7 @@ public final class NoRiskFabricApiImpl implements NoRiskFabricApi {
 
     @Override
     public CompletableFuture<Optional<NrcFabricPlayer>> getNrc(UUID uuid) {
-        return uuid == null ? CompletableFuture.completedFuture(Optional.empty()) : coreApi.getNrc(uuid).thenApply(opt -> opt.map(this::wrap));
+        return uuid == null ? CompletableFuture.completedFuture(Optional.empty()) : coreApi.getNrcPlayer(uuid).thenApply(opt -> opt.map(this::wrap));
     }
 
     @Override
@@ -62,11 +62,11 @@ public final class NoRiskFabricApiImpl implements NoRiskFabricApi {
 
     @Override
     public CompletableFuture<Boolean> isNrc(UUID uuid) {
-        return uuid == null ? CompletableFuture.completedFuture(false) : coreApi.isNrc(uuid);
+        return uuid == null ? CompletableFuture.completedFuture(false) : coreApi.isNrcPlayer(uuid);
     }
 
     @Override
     public <T extends Packet> void on(@NonNull Class<T> type, @NonNull BiConsumer<NrcFabricPlayer, T> handler) {
-        coreApi.on(type, (player, packet) -> handler.accept(wrap(player), packet));
+        coreApi.onPacket(type, (player, packet) -> handler.accept(wrap(player), packet));
     }
 }

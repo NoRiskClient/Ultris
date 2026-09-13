@@ -43,7 +43,7 @@ public final class NoRiskForgeApiImpl implements NoRiskForgeApi {
 
     @Override
     public CompletableFuture<Optional<NrcForgePlayer>> getNrc(UUID uuid) {
-        return uuid == null ? CompletableFuture.completedFuture(Optional.empty()) : coreApi.getNrc(uuid).thenApply(opt -> opt.map(NrcForgePlayer::new));
+        return uuid == null ? CompletableFuture.completedFuture(Optional.empty()) : coreApi.getNrcPlayer(uuid).thenApply(opt -> opt.map(NrcForgePlayer::new));
     }
 
     @Override
@@ -53,11 +53,11 @@ public final class NoRiskForgeApiImpl implements NoRiskForgeApi {
 
     @Override
     public CompletableFuture<Boolean> isNrc(UUID uuid) {
-        return uuid == null ? CompletableFuture.completedFuture(false) : coreApi.isNrc(uuid);
+        return uuid == null ? CompletableFuture.completedFuture(false) : coreApi.isNrcPlayer(uuid);
     }
 
     @Override
     public <T extends Packet> void on(@NonNull Class<T> type, @NonNull BiConsumer<NrcForgePlayer, T> handler) {
-        coreApi.on(type, (player, packet) -> handler.accept(new NrcForgePlayer(player), packet));
+        coreApi.onPacket(type, (player, packet) -> handler.accept(new NrcForgePlayer(player), packet));
     }
 }

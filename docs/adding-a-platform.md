@@ -134,14 +134,11 @@ public interface NoRiskMyPlatformApi {
         return NoRiskMyPlatformApiImpl.get();
     }
 
-    Optional<NrcMyPlatformPlayer> player(MyPlayer player);
-    Optional<NrcMyPlatformPlayer> player(UUID uuid);
-    boolean isNrcPlayer(MyPlayer player);
-    boolean isNrcPlayer(UUID uuid);
-    Collection<NrcMyPlatformPlayer> players();
+    CompletableFuture<Optional<NrcMyPlatformPlayer>> getNrc(MyPlayer player);
+    CompletableFuture<Optional<NrcMyPlatformPlayer>> getNrc(UUID uuid);
+    CompletableFuture<Boolean> isNrc(MyPlayer player);
+    CompletableFuture<Boolean> isNrc(UUID uuid);
     <T extends Packet> void on(Class<T> type, BiConsumer<NrcMyPlatformPlayer, T> handler);
-    void onJoin(Consumer<NrcMyPlatformPlayer> handler);
-    void onQuit(Consumer<NrcMyPlatformPlayer> handler);
 }
 ```
 

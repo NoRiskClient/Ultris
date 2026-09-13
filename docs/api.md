@@ -14,7 +14,7 @@ Everything in this page lives in `gg.norisk.serverapi` and works the same on eve
 | A Forge mod | `NoRiskForgeApi` | `NrcForgePlayer` wrapping `ServerPlayer` |
 | Shared code across platforms, tests, tooling | `NoRiskServerApi` | `NrcPlayer`, UUID based |
 
-Both layers see the same sessions. A player found through `NoRiskBukkitApi` is the same session `NoRiskServerApi.get().player(uuid)` returns.
+Both layers see the same sessions. A player found through `NoRiskBukkitApi` is the same session `NoRiskServerApi.get().getNrc(uuid)` returns.
 
 ## `NoRiskServerApi`
 
@@ -24,12 +24,9 @@ The core engine. One instance per server process, created by the platform adapte
 |---|---|
 | `static NoRiskServerApi get()` | The running instance. Throws `IllegalStateException` when no platform adapter is loaded. |
 | `static NoRiskServerApi create(Platform)` | Creates the engine. Called once by the platform adapter, never by plugins. |
-| `Optional<NrcPlayer> player(UUID)` | Session of a player whose handshake was accepted. |
-| `boolean isNrcPlayer(UUID)` | Whether that player has an accepted session. |
-| `Collection<NrcPlayer> players()` | Unmodifiable live view of every accepted session. |
+| `CompletableFuture<Optional<NrcPlayer>> getNrc(UUID)` | Session lookup by id (completes within 10 s). |
+| `CompletableFuture<Boolean> isNrc(UUID)` | Whether that player has an accepted session (completes within 10 s). |
 | `<T extends Packet> void on(Class<T>, BiConsumer<NrcPlayer, T>)` | Handle incoming packets of one type. Not called for replies that matched a pending request. |
-| `void onJoin(Consumer<NrcPlayer>)` | Fires once the handshake is accepted. |
-| `void onQuit(Consumer<NrcPlayer>)` | Fires when an accepted player disconnects. |
 
 Handler exceptions are caught and logged, one failing listener never breaks another.
 
@@ -113,11 +110,11 @@ On proxies, hop to the scheduler before touching player or server state.
 ```java
 NoRiskServerApi api = NoRiskServerApi.get();
 
-api.onJoin(player -> {
+api.getNrc(uuid).thenAccept(opt -> opt.ifPresent(player -> {
     HandshakeResponsePacket meta = player.handshake();
     log.info(player.uuid() + " joined with NRC " + meta.clientVersion() + " on " + meta.loader());
     player.send(new GamemodePacket("Lobby"));
-});
+}));
 
 api.on(InputbarResponsePacket.class, (player, response) -> {
     if (!response.canceled()) log.info(player.uuid() + " typed " + response.input());

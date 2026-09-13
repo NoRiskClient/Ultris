@@ -12,7 +12,6 @@ import gg.norisk.serverapi.packet.protocol.ProtocolVersion;
 import gg.norisk.serverapi.packet.s2c.HandshakePacket;
 import lombok.extern.log4j.Log4j2;
 
-import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -24,6 +23,8 @@ import java.util.concurrent.TimeUnit;
 
 @Log4j2
 public final class HandshakeHandler {
+    private static final long TIMEOUT_SECONDS = 10;
+
     private final Platform platform;
     private final SessionManager sessions;
     private final Map<UUID, List<CompletableFuture<Optional<NrcPlayer>>>> pending = new ConcurrentHashMap<>();
@@ -33,10 +34,10 @@ public final class HandshakeHandler {
         this.sessions = sessions;
     }
 
-    public CompletableFuture<Optional<NrcPlayer>> track(UUID uuid, Duration timeout) {
+    public CompletableFuture<Optional<NrcPlayer>> track(UUID uuid) {
         CompletableFuture<Optional<NrcPlayer>> future = new CompletableFuture<>();
         pending.computeIfAbsent(uuid, k -> new CopyOnWriteArrayList<>()).add(future);
-        future.completeOnTimeout(Optional.empty(), timeout.toMillis(), TimeUnit.MILLISECONDS)
+        future.completeOnTimeout(Optional.empty(), TIMEOUT_SECONDS, TimeUnit.SECONDS)
                 .whenComplete((result, throwable) -> remove(uuid, future));
         return future;
     }

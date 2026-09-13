@@ -5,13 +5,10 @@ Every adapter ships a developer API that mirrors [`NoRiskServerApi`](api.md) but
 | Method | Description |
 |---|---|
 | `static NoRisk<Platform>Api get()` | The running facade. Throws `IllegalStateException` when the adapter plugin or mod is not loaded. |
-| `Optional<Nrc<Platform>Player> player(<NativePlayer>)` | Session lookup by native player object. |
-| `Optional<Nrc<Platform>Player> player(UUID)` | Session lookup by id. |
-| `boolean isNrcPlayer(<NativePlayer>)` / `isNrcPlayer(UUID)` | Whether the handshake was accepted. |
-| `Collection<Nrc<Platform>Player> players()` | Every accepted session, wrapped. |
+| `CompletableFuture<Optional<Nrc<Platform>Player>> getNrc(<NativePlayer>)` | Session lookup by native player object (completes within 10 s). |
+| `CompletableFuture<Optional<Nrc<Platform>Player>> getNrc(UUID)` | Session lookup by id (completes within 10 s). |
+| `CompletableFuture<Boolean> isNrc(<NativePlayer>)` / `isNrc(UUID)` | Whether the handshake was accepted (completes within 10 s). |
 | `<T extends Packet> void on(Class<T>, BiConsumer<Nrc<Platform>Player, T>)` | Packet listener. |
-| `void onJoin(Consumer<Nrc<Platform>Player>)` | Handshake accepted. |
-| `void onQuit(Consumer<Nrc<Platform>Player>)` | Player left. |
 
 And every `Nrc<Platform>Player` wrapper offers:
 
@@ -43,16 +40,12 @@ public final class MyPlugin extends JavaPlugin {
     public void onEnable() {
         NoRiskBukkitApi api = NoRiskBukkitApi.get();
 
-        api.onJoin(nrc -> {
-            Player player = nrc.player();
-            nrc.send(new ToastPacket("Welcome " + player.getName(), "You are on " + getServer().getName(), true, false, nrc.uuid(), ToastType.SUCCESS));
-            nrc.send(new WheelPacket("Spawn", "/spawn"));
-        });
-
         getCommand("nick").setExecutor((sender, command, label, args) -> {
-            api.player((Player) sender).ifPresent(nrc ->
-                nrc.request(new InputbarPacket("Nickname", "max 16 chars", 16), InputbarResponsePacket.class)
-                   .thenAccept(reply -> getServer().getScheduler().runTask(this, () -> applyNick(nrc.player(), reply))));
+            if (sender instanceof Player player) {
+                api.getNrc(player).thenAccept(opt -> opt.ifPresent(nrc ->
+                    nrc.request(new InputbarPacket("Nickname", "max 16 chars", 16), InputbarResponsePacket.class)
+                       .thenAccept(reply -> getServer().getScheduler().runTask(this, () -> applyNick(nrc.player(), reply)))));
+            }
             return true;
         });
     }
@@ -78,11 +71,6 @@ public final class MyPlugin {
     public void onInit(ProxyInitializeEvent event) {
         NoRiskVelocityApi api = NoRiskVelocityApi.get();
 
-        api.onJoin(nrc -> nrc.player().ifPresent(player -> {
-            String server = player.getCurrentServer().map(s -> s.getServerInfo().getName()).orElse("lobby");
-            nrc.send(new GamemodePacket(server));
-        }));
-
         api.on(AckPacket.class, (nrc, ack) -> logger.info("{} acked", nrc.uuid()));
     }
 }
@@ -105,11 +93,6 @@ public final class MyBungeePlugin extends Plugin {
     @Override
     public void onEnable() {
         NoRiskBungeeApi api = NoRiskBungeeApi.get();
-
-        api.onJoin(nrc -> {
-            ProxiedPlayer proxied = nrc.player();
-            nrc.send(new ToastPacket("Welcome", "Connected via " + proxied.getServer().getInfo().getName(), true, false, nrc.uuid(), ToastType.SUCCESS));
-        });
 
         api.on(InputbarResponsePacket.class, (nrc, reply) -> getLogger().info(nrc.player().getName() + " typed " + reply.input()));
     }
@@ -134,10 +117,7 @@ public final class MyMod implements DedicatedServerModInitializer {
     public void onInitializeServer() {
         NoRiskFabricApi api = NoRiskFabricApi.get();
 
-        api.onJoin(nrc -> {
-            ServerPlayer player = nrc.player();
-            nrc.send(new BeaconBeamPacket(new Coordinates(player.getX(), player.getY(), player.getZ()), Dimension.OVERWORLD, new Color(85, 212, 255)));
-        });
+        api.on(AckPacket.class, (nrc, ack) -> System.out.println(nrc.uuid() + " acked"));
     }
 }
 ```
@@ -160,7 +140,7 @@ public final class MyMod {
     public MyMod() {
         NeoForge.EVENT_BUS.addListener((ServerStartedEvent event) -> {
             NoRiskNeoForgeApi api = NoRiskNeoForgeApi.get();
-            api.onJoin(nrc -> nrc.send(new ModuleDeactivatePacket(List.of(Module.FULL_BRIGHT, Module.ZOOM))));
+            api.on(AckPacket.class, (nrc, ack) -> System.out.println(nrc.uuid() + " acked"));
         });
     }
 }

@@ -22,19 +22,15 @@ public interface NoRiskServerApi {
         return NoRiskServerApiImpl.create(platform);
     }
 
-    static NoRiskServerApi init(Platform platform) {
-        return create(platform);
-    }
-
     static NoRiskServerApi get() {
         return NoRiskServerApiImpl.get();
     }
 
-    CompletableFuture<Optional<NrcPlayer>> getNrc(UUID uuid);
+    CompletableFuture<Optional<NrcPlayer>> getNrcPlayer(UUID uuid);
 
-    CompletableFuture<Boolean> isNrc(UUID uuid);
+    CompletableFuture<Boolean> isNrcPlayer(UUID uuid);
 
-    <T extends Packet> void on(Class<T> packetClass, BiConsumer<NrcPlayer, T> handler);
+    <T extends Packet> void onPacket(Class<T> packetClass, BiConsumer<NrcPlayer, T> handler);
 
     void handleChannelRegistered(UUID uuid);
 

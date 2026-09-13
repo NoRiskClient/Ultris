@@ -43,7 +43,7 @@ public final class NoRiskBukkitApiImpl implements NoRiskBukkitApi {
 
     @Override
     public CompletableFuture<Optional<NrcBukkitPlayer>> getNrc(UUID uuid) {
-        return uuid == null ? CompletableFuture.completedFuture(Optional.empty()) : coreApi.getNrc(uuid).thenApply(opt -> opt.map(NrcBukkitPlayer::new));
+        return uuid == null ? CompletableFuture.completedFuture(Optional.empty()) : coreApi.getNrcPlayer(uuid).thenApply(opt -> opt.map(NrcBukkitPlayer::new));
     }
 
     @Override
@@ -53,11 +53,11 @@ public final class NoRiskBukkitApiImpl implements NoRiskBukkitApi {
 
     @Override
     public CompletableFuture<Boolean> isNrc(UUID uuid) {
-        return uuid == null ? CompletableFuture.completedFuture(false) : coreApi.isNrc(uuid);
+        return uuid == null ? CompletableFuture.completedFuture(false) : coreApi.isNrcPlayer(uuid);
     }
 
     @Override
     public <T extends Packet> void on(@NonNull Class<T> type, @NonNull BiConsumer<NrcBukkitPlayer, T> handler) {
-        coreApi.on(type, (player, packet) -> handler.accept(new NrcBukkitPlayer(player), packet));
+        coreApi.onPacket(type, (player, packet) -> handler.accept(new NrcBukkitPlayer(player), packet));
     }
 }

@@ -40,9 +40,6 @@
 ```java
 NoRiskBukkitApi api = NoRiskBukkitApi.get();
 
-api.onJoin(nrc -> nrc.send(new ToastPacket(
-        "Welcome " + nrc.player().getName(), "Enjoy your stay", true, false, nrc.uuid(), ToastType.SUCCESS)));
-
 api.on(InputbarResponsePacket.class, (nrc, response) -> {
     if (!response.canceled()) getLogger().info(nrc.player().getName() + " typed " + response.input());
 });

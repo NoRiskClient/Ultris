@@ -1,7 +1,6 @@
 package gg.norisk.serverapi.internal;
 
 import java.io.IOException;
-import java.time.Duration;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -53,21 +52,21 @@ public final class NoRiskServerApiImpl implements NoRiskServerApi {
     }
 
     @Override
-    public CompletableFuture<Optional<NrcPlayer>> getNrc(UUID uuid) {
+    public CompletableFuture<Optional<NrcPlayer>> getNrcPlayer(UUID uuid) {
         Optional<NrcPlayer> player = sessions.player(uuid);
         if (player.isPresent()) {
             return CompletableFuture.completedFuture(player);
         }
-        return handshake.track(uuid, Duration.ofSeconds(10));
+        return handshake.track(uuid);
     }
 
     @Override
-    public CompletableFuture<Boolean> isNrc(UUID uuid) {
-        return getNrc(uuid).thenApply(Optional::isPresent);
+    public CompletableFuture<Boolean> isNrcPlayer(UUID uuid) {
+        return getNrcPlayer(uuid).thenApply(Optional::isPresent);
     }
 
     @Override
-    public <T extends Packet> void on(Class<T> packetClass, BiConsumer<NrcPlayer, T> handler) {
+    public <T extends Packet> void onPacket(Class<T> packetClass, BiConsumer<NrcPlayer, T> handler) {
         dispatcher.on(packetClass, handler);
     }
 

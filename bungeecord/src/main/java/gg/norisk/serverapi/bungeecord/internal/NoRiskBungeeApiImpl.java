@@ -43,7 +43,7 @@ public final class NoRiskBungeeApiImpl implements NoRiskBungeeApi {
 
     @Override
     public CompletableFuture<Optional<NrcBungeePlayer>> getNrc(UUID uuid) {
-        return uuid == null ? CompletableFuture.completedFuture(Optional.empty()) : coreApi.getNrc(uuid).thenApply(opt -> opt.map(NrcBungeePlayer::new));
+        return uuid == null ? CompletableFuture.completedFuture(Optional.empty()) : coreApi.getNrcPlayer(uuid).thenApply(opt -> opt.map(NrcBungeePlayer::new));
     }
 
     @Override
@@ -53,11 +53,11 @@ public final class NoRiskBungeeApiImpl implements NoRiskBungeeApi {
 
     @Override
     public CompletableFuture<Boolean> isNrc(UUID uuid) {
-        return uuid == null ? CompletableFuture.completedFuture(false) : coreApi.isNrc(uuid);
+        return uuid == null ? CompletableFuture.completedFuture(false) : coreApi.isNrcPlayer(uuid);
     }
 
     @Override
     public <T extends Packet> void on(@NonNull Class<T> type, @NonNull BiConsumer<NrcBungeePlayer, T> handler) {
-        coreApi.on(type, (player, packet) -> handler.accept(new NrcBungeePlayer(player), packet));
+        coreApi.onPacket(type, (player, packet) -> handler.accept(new NrcBungeePlayer(player), packet));
     }
 }

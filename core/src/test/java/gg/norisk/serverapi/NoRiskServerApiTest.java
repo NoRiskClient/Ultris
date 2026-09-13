@@ -57,8 +57,8 @@ class NoRiskServerApiTest {
         assertEquals(List.of(1), handshake.supportedProtocolVersions());
         assertEquals("1.0.0", handshake.apiVersion());
 
-        CompletableFuture<Optional<NrcPlayer>> playerFuture = api.getNrc(uuid);
-        CompletableFuture<Boolean> isNrcFuture = api.isNrc(uuid);
+        CompletableFuture<Optional<NrcPlayer>> playerFuture = api.getNrcPlayer(uuid);
+        CompletableFuture<Boolean> isNrcFuture = api.isNrcPlayer(uuid);
         api.handleMessage(uuid, fromClient(null, new HandshakeResponsePacket(1, "3.0.0", "1.21.11", "fabric")));
 
         assertTrue(isNrcFuture.get());
@@ -69,7 +69,7 @@ class NoRiskServerApiTest {
     @Test
     void handshakeRejectsUnsupportedProtocolSilently() throws Exception {
         int before = sent.size();
-        CompletableFuture<Boolean> isNrcFuture = api.isNrc(uuid);
+        CompletableFuture<Boolean> isNrcFuture = api.isNrcPlayer(uuid);
         api.handleMessage(uuid, fromClient(null, new HandshakeResponsePacket(99, "9.9.9", "1.21.11", "fabric")));
         assertFalse(isNrcFuture.get());
         assertEquals(before, sent.size());
@@ -78,8 +78,8 @@ class NoRiskServerApiTest {
     @Test
     void quitBeforeHandshakeResolvesToEmpty() throws Exception {
         UUID quittingUuid = UUID.randomUUID();
-        CompletableFuture<Optional<NrcPlayer>> future = api.getNrc(quittingUuid);
-        CompletableFuture<Boolean> isNrc = api.isNrc(quittingUuid);
+        CompletableFuture<Optional<NrcPlayer>> future = api.getNrcPlayer(quittingUuid);
+        CompletableFuture<Boolean> isNrc = api.isNrcPlayer(quittingUuid);
         api.handleQuit(quittingUuid);
         assertTrue(future.get().isEmpty());
         assertFalse(isNrc.get());
@@ -88,14 +88,14 @@ class NoRiskServerApiTest {
     @Test
     void getNrcForAlreadyHandshakedPlayerReturnsCompletedFuture() throws Exception {
         api.handleMessage(uuid, fromClient(null, new HandshakeResponsePacket(1, "3.0.0", "1.21.11", "fabric")));
-        assertTrue(api.getNrc(uuid).get().isPresent());
-        assertTrue(api.isNrc(uuid).get());
+        assertTrue(api.getNrcPlayer(uuid).get().isPresent());
+        assertTrue(api.isNrcPlayer(uuid).get());
     }
 
     @Test
     void ignoresPacketsBeforeHandshakeAndMalformedBytes() {
         List<Packet> received = new ArrayList<>();
-        api.on(InputbarResponsePacket.class, (p, packet) -> received.add(packet));
+        api.onPacket(InputbarResponsePacket.class, (p, packet) -> received.add(packet));
         api.handleMessage(uuid, fromClient(null, new InputbarResponsePacket("x", false)));
         api.handleMessage(uuid, new byte[]{1, 2, 3});
         assertTrue(received.isEmpty());
@@ -104,7 +104,7 @@ class NoRiskServerApiTest {
     @Test
     void requestResponseRoundtripAndEventDispatch() throws Exception {
         api.handleMessage(uuid, fromClient(null, new HandshakeResponsePacket(1, "3.0.0", "1.8.9", "forge")));
-        NrcPlayer player = api.getNrc(uuid).get().orElseThrow();
+        NrcPlayer player = api.getNrcPlayer(uuid).get().orElseThrow();
 
         CompletableFuture<InputbarResponsePacket> future = player.request(new InputbarPacket("Name?", "", 16), InputbarResponsePacket.class);
         PacketCodec.Envelope envelope = PacketCodec.decode(sent.get(sent.size() - 1));
@@ -113,7 +113,7 @@ class NoRiskServerApiTest {
         assertEquals("Steve", future.get().input());
 
         List<InputbarResponsePacket> events = new ArrayList<>();
-        api.on(InputbarResponsePacket.class, (p, packet) -> events.add(packet));
+        api.onPacket(InputbarResponsePacket.class, (p, packet) -> events.add(packet));
         api.handleMessage(uuid, fromClient(null, new InputbarResponsePacket("", true)));
         assertEquals(1, events.size());
         assertTrue(events.get(0).canceled());
@@ -124,7 +124,7 @@ class NoRiskServerApiTest {
         assertNull(PacketCodec.decode(sent.get(sent.size() - 1)).id());
 
         api.handleQuit(uuid);
-        assertFalse(api.isNrc(uuid).get());
+        assertFalse(api.isNrcPlayer(uuid).get());
     }
 
     @Test

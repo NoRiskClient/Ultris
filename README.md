@@ -6,9 +6,9 @@ Loader- and version-independent library for talking to [NoRisk Client](https://n
 
 ```java
 NoRiskBukkitApi api = NoRiskBukkitApi.get();
-api.onJoin(nrc -> nrc.send(new ToastPacket("Welcome", "Enjoy", true, false, nrc.uuid(), ToastType.SUCCESS)));
-api.player(player).ifPresent(nrc -> nrc.request(new InputbarPacket("Name?", "", 16), InputbarResponsePacket.class)
-        .thenAccept(reply -> player.sendMessage(reply.input())));
+api.getNrc(player).thenAccept(opt -> opt.ifPresent(nrc ->
+        nrc.request(new InputbarPacket("Name?", "", 16), InputbarResponsePacket.class)
+                .thenAccept(reply -> player.sendMessage(reply.input()))));
 ```
 
 Every adapter ships a `NoRisk<Platform>Api` with native player types. `NoRiskServerApi` in core is the shared UUID-based engine underneath.
