@@ -7,6 +7,7 @@ import gg.norisk.serverapi.packet.s2c.MarkerPacket;
 import gg.norisk.serverapi.packet.s2c.GamemodePacket;
 import gg.norisk.serverapi.packet.s2c.HandshakePacket;
 import gg.norisk.serverapi.packet.s2c.InputbarPacket;
+import gg.norisk.serverapi.packet.s2c.ModuleActivatePacket;
 import gg.norisk.serverapi.packet.s2c.ModuleDeactivatePacket;
 import gg.norisk.serverapi.packet.s2c.NpcCosmeticsPacket;
 import gg.norisk.serverapi.packet.s2c.NpcEmotePacket;
@@ -37,6 +38,7 @@ public final class PacketRegistry {
             ToastPacket.class,
             GamemodePacket.class,
             ModuleDeactivatePacket.class,
+            ModuleActivatePacket.class,
             WheelPacket.class,
             InputbarPacket.class,
             InputbarResponsePacket.class,

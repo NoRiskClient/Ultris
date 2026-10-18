@@ -66,10 +66,22 @@ player.send(new ToastPacket("Kill", "You eliminated Steve", true, true, steveUui
 |---|---|
 | `modules` | `Module[]` |
 
-`Module` constants: `FOV_CHANGER`, `FULL_BRIGHT`, `ZOOM`, `FREE_LOOK`, `NO_FOG`, `ARROW_TRAIL`, `PACK_TWEAKS`, `ITEM_MODEL`, `AUTO_TEXT`, `ITEM_HIGHLIGHTER`, `TNT_TIMER`, `WEATHER_CHANGER`, `TIME_CHANGER`.
+`Module` constants: `FOV_CHANGER`, `FULL_BRIGHT`, `ZOOM`, `FREE_LOOK`, `NO_FOG`, `ARROW_TRAIL`, `PACK_TWEAKS`, `ITEM_MODEL`, `AUTO_TEXT`, `ITEM_HIGHLIGHTER`, `TNT_TIMER`, `WEATHER_CHANGER`, `TIME_CHANGER`, `HEALTH_INDICATORS`, `HITBOX`, `HIT_COLOR`, `NO_HURT_CAM`, `LOW_FIRE`, `LIGHT_LEVEL`, `BLOCK_OUTLINES`, `CUSTOM_CROSSHAIR`, `SHIELD_STATUS`, `NAME_TAGS`, `WAYPOINTS`, `PINGS`, `SATURATION`, `TOGGLE_SPRINT`, `COORDINATES`, `DIRECTION_HUD`, `ARMOR_STATUS`, `POTION_STATUS`, `REACH_DISPLAY`, `COMBO_COUNTER`, `JUMP_RESET`.
 
 ```java
 player.send(new ModuleDeactivatePacket(List.of(Module.FULL_BRIGHT, Module.ZOOM)));
+```
+
+### `module_activate` <span class="badge s2c">S → C</span>
+
+`ModuleActivatePacket`: lifts the server lock from client modules again, e.g. when a minigame round ends. Each module goes back to the player's own setting, it is not switched on by force.
+
+| Field | Type |
+|---|---|
+| `modules` | `Module[]` |
+
+```java
+player.send(new ModuleActivatePacket(List.of(Module.FULL_BRIGHT, Module.ZOOM)));
 ```
 
 ### `wheel` <span class="badge s2c">S → C</span>

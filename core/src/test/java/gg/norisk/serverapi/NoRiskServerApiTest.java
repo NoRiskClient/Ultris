@@ -9,6 +9,7 @@ import gg.norisk.serverapi.packet.model.Coordinates;
 import gg.norisk.serverapi.packet.model.Dimension;
 import gg.norisk.serverapi.packet.model.ToastType;
 import gg.norisk.serverapi.packet.s2c.MarkerPacket;
+import gg.norisk.serverapi.packet.s2c.ModuleActivatePacket;
 import gg.norisk.serverapi.packet.s2c.HandshakePacket;
 import gg.norisk.serverapi.packet.s2c.InputbarPacket;
 import gg.norisk.serverapi.packet.s2c.ToastPacket;
@@ -44,9 +45,10 @@ class NoRiskServerApiTest {
 
     @Test
     void builtInPacketsAreRegisteredWithoutClasspathScanning() {
-        assertEquals(10, PacketRegistry.types().size());
+        assertEquals(13, PacketRegistry.types().size());
         assertEquals("handshake_response", PacketRegistry.typeOf(HandshakeResponsePacket.class));
         assertEquals("marker", PacketRegistry.typeOf(MarkerPacket.class));
+        assertEquals("module_activate", PacketRegistry.typeOf(ModuleActivatePacket.class));
     }
 
     @Test
