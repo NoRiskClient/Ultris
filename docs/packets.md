@@ -106,9 +106,9 @@ player.request(new InputbarPacket("Nickname", "Type here", 16), InputbarResponse
 | `input` | str | What the player typed. |
 | `canceled` | bool | Player closed the prompt. |
 
-### `beacon_beam` <span class="badge s2c">S → C</span>
+### `marker` <span class="badge s2c">S → C</span>
 
-`BeaconBeamPacket`: renders a coloured beacon beam at a position in a dimension.
+`MarkerPacket`: shows a coloured marker with its distance at a position in a dimension. Markers are removed when the player leaves the server.
 
 | Field | Java | Wire |
 |---|---|---|
@@ -117,7 +117,34 @@ player.request(new InputbarPacket("Nickname", "Type here", 16), InputbarResponse
 | `color` | `java.awt.Color` | `{ r: int, g: int, b: int }` |
 
 ```java
-player.send(new BeaconBeamPacket(new Coordinates(100.5, 64, -20.5), Dimension.OVERWORLD, new Color(85, 212, 255)));
+player.send(new MarkerPacket(new Coordinates(100.5, 64, -20.5), Dimension.OVERWORLD, new Color(85, 212, 255)));
+```
+
+### `npc_cosmetics` <span class="badge s2c">S → C</span>
+
+`NpcCosmeticsPacket`: dresses an NPC player entity (Citizens, FancyNpcs, …) in NoRisk cosmetics. The list replaces the NPC's whole outfit, an empty list clears it. Outfits are dropped when the player leaves the server.
+
+| Field | Type | Description |
+|---|---|---|
+| `npc` | str (UUID) | UUID of the NPC player entity. |
+| `cosmetics` | str[] (UUID) | Cosmetic ids from the NoRisk shop catalog. |
+
+```java
+player.send(new NpcCosmeticsPacket(npcUuid, List.of(capeId, hatId)));
+```
+
+### `npc_emote` <span class="badge s2c">S → C</span>
+
+`NpcEmotePacket`: starts or stops a NoRisk emote on an NPC. The NPC must be loaded on the client.
+
+| Field | Type | Description |
+|---|---|---|
+| `npc` | str (UUID) | UUID of the NPC player entity. |
+| `emote` | str | Emote asset id, e.g. `"cow"`. |
+| `playing` | bool | `true` starts, `false` stops. |
+
+```java
+player.send(new NpcEmotePacket(npcUuid, "cow", true));
 ```
 
 ## Registering your own packets

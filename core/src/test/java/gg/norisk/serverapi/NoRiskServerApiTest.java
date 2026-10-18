@@ -8,7 +8,7 @@ import gg.norisk.serverapi.packet.c2s.InputbarResponsePacket;
 import gg.norisk.serverapi.packet.model.Coordinates;
 import gg.norisk.serverapi.packet.model.Dimension;
 import gg.norisk.serverapi.packet.model.ToastType;
-import gg.norisk.serverapi.packet.s2c.BeaconBeamPacket;
+import gg.norisk.serverapi.packet.s2c.MarkerPacket;
 import gg.norisk.serverapi.packet.s2c.HandshakePacket;
 import gg.norisk.serverapi.packet.s2c.InputbarPacket;
 import gg.norisk.serverapi.packet.s2c.ToastPacket;
@@ -46,7 +46,7 @@ class NoRiskServerApiTest {
     void builtInPacketsAreRegisteredWithoutClasspathScanning() {
         assertEquals(10, PacketRegistry.types().size());
         assertEquals("handshake_response", PacketRegistry.typeOf(HandshakeResponsePacket.class));
-        assertEquals("beacon_beam", PacketRegistry.typeOf(BeaconBeamPacket.class));
+        assertEquals("marker", PacketRegistry.typeOf(MarkerPacket.class));
     }
 
     @Test
@@ -128,8 +128,8 @@ class NoRiskServerApiTest {
     }
 
     @Test
-    void beaconBeamUsesCompactWireShape() throws Exception {
-        BeaconBeamPacket packet = new BeaconBeamPacket(new Coordinates(1.5, 64, -3), Dimension.NETHER, new Color(85, 212, 255));
+    void markerUsesCompactWireShape() throws Exception {
+        MarkerPacket packet = new MarkerPacket(new Coordinates(1.5, 64, -3), Dimension.NETHER, new Color(85, 212, 255));
         byte[] bytes = PacketCodec.encode(null, packet);
         String wire = new String(bytes, StandardCharsets.ISO_8859_1);
         assertTrue(wire.contains("coordinates"));

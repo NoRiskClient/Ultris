@@ -8,7 +8,7 @@ import gg.norisk.serverapi.packet.model.Coordinates;
 import gg.norisk.serverapi.packet.model.Dimension;
 import gg.norisk.serverapi.packet.model.Module;
 import gg.norisk.serverapi.packet.model.ToastType;
-import gg.norisk.serverapi.packet.s2c.BeaconBeamPacket;
+import gg.norisk.serverapi.packet.s2c.MarkerPacket;
 import gg.norisk.serverapi.packet.s2c.GamemodePacket;
 import gg.norisk.serverapi.packet.s2c.InputbarPacket;
 import gg.norisk.serverapi.packet.s2c.ModuleDeactivatePacket;
@@ -52,7 +52,7 @@ public final class NrcExamplePlugin extends JavaPlugin implements Listener {
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (args.length == 0) {
-            sender.sendMessage("/nrcapi <toast|gamemode|modules|wheel|inputbar|beacon|all>");
+            sender.sendMessage("/nrcapi <toast|gamemode|modules|wheel|inputbar|marker|all>");
             return true;
         }
         if (!(sender instanceof Player bukkitPlayer)) {
@@ -76,13 +76,13 @@ public final class NrcExamplePlugin extends JavaPlugin implements Listener {
                         player.send(new WheelPacket("Ping", "/nrcapi toast"));
                     }
                     case "inputbar" -> inputbar(player);
-                    case "beacon" -> beacon(player);
+                    case "marker" -> marker(player);
                     case "all" -> {
                         toast(player);
                         player.send(new GamemodePacket("Bedwars"));
                         player.send(new ModuleDeactivatePacket(List.of(Module.FULL_BRIGHT, Module.ZOOM)));
                         player.send(new WheelPacket("Spawn", "/spawn"));
-                        beacon(player);
+                        marker(player);
                         inputbar(player);
                     }
                     default -> sender.sendMessage("Unknown packet " + sub);
@@ -113,7 +113,7 @@ public final class NrcExamplePlugin extends JavaPlugin implements Listener {
                 });
     }
 
-    private void beacon(NrcBukkitPlayer player) {
+    private void marker(NrcBukkitPlayer player) {
         Player bukkitPlayer = player.player();
         Location loc = bukkitPlayer.getLocation();
         Dimension dimension = switch (bukkitPlayer.getWorld().getEnvironment()) {
@@ -121,7 +121,7 @@ public final class NrcExamplePlugin extends JavaPlugin implements Listener {
             case THE_END -> Dimension.END;
             default -> Dimension.OVERWORLD;
         };
-        player.send(new BeaconBeamPacket(
+        player.send(new MarkerPacket(
                 new Coordinates(loc.getBlockX() + 0.5 + 3, loc.getBlockY(), loc.getBlockZ() + 0.5),
                 dimension,
                 new Color(85, 212, 255)));

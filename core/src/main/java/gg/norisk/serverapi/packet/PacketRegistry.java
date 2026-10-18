@@ -3,11 +3,13 @@ package gg.norisk.serverapi.packet;
 import gg.norisk.serverapi.packet.c2s.AckPacket;
 import gg.norisk.serverapi.packet.c2s.HandshakeResponsePacket;
 import gg.norisk.serverapi.packet.c2s.InputbarResponsePacket;
-import gg.norisk.serverapi.packet.s2c.BeaconBeamPacket;
+import gg.norisk.serverapi.packet.s2c.MarkerPacket;
 import gg.norisk.serverapi.packet.s2c.GamemodePacket;
 import gg.norisk.serverapi.packet.s2c.HandshakePacket;
 import gg.norisk.serverapi.packet.s2c.InputbarPacket;
 import gg.norisk.serverapi.packet.s2c.ModuleDeactivatePacket;
+import gg.norisk.serverapi.packet.s2c.NpcCosmeticsPacket;
+import gg.norisk.serverapi.packet.s2c.NpcEmotePacket;
 import gg.norisk.serverapi.packet.s2c.NrcPacket;
 import gg.norisk.serverapi.packet.s2c.ToastPacket;
 import gg.norisk.serverapi.packet.s2c.WheelPacket;
@@ -38,7 +40,9 @@ public final class PacketRegistry {
             WheelPacket.class,
             InputbarPacket.class,
             InputbarResponsePacket.class,
-            BeaconBeamPacket.class
+            MarkerPacket.class,
+            NpcCosmeticsPacket.class,
+            NpcEmotePacket.class
     );
 
     static {
