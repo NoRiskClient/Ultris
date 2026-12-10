@@ -57,16 +57,17 @@ An adapter is the plugin or mod you install on the server. It owns the plugin ch
 
 ## Fabric
 
-- Dedicated server only, needs Fabric API, Minecraft 1.21 and newer from one jar.
-- Raw bytes travel in a `RawPayload` registered for both directions with `PayloadTypeRegistry`.
+- Dedicated server only, needs Fabric API. Two jars from one shared source (`fabric/common`): `1.20.1` for Minecraft 1.20.1 to 1.20.4 and `1.20.5` for 1.20.5 and newer. Only `FabricTransport` differs.
+- `1.20.5`: raw bytes travel in a `RawPayload` registered for both directions with `PayloadTypeRegistry`. Built against 1.20.6, intermediary keeps it working on newer versions.
+- `1.20.1`: the legacy channel API, `ServerPlayNetworking.registerGlobalReceiver(ResourceLocation, ...)`, messages are moved to the server thread.
 - `FabricPlatform` tracks the running `MinecraftServer` through `SERVER_STARTING` and `SERVER_STOPPED`, so `send` and `NrcFabricPlayer.player()` are no-ops between server lifetimes.
 - Handlers run on the server thread.
 
-Only six Minecraft members are touched, all stable since 1.21:
+The `1.20.5` jar touches only these Minecraft members:
 
 | Used | Since |
 |---|---|
-| `Identifier.parse(String)` | 1.21 |
+| `ResourceLocation.tryParse(String)` (`Identifier` since 1.21.11, same intermediary) | forever |
 | `CustomPacketPayload.Type`, `CustomPacketPayload.codec` | 1.20.5 |
 | `StreamCodec`, `FriendlyByteBuf.readableBytes` / `readBytes` / `writeBytes` | 1.20.5 |
 | `MinecraftServer.getPlayerList().getPlayer(UUID)` | forever |
@@ -75,15 +76,16 @@ Only six Minecraft members are touched, all stable since 1.21:
 
 ## NeoForge
 
-- NeoForge 21.11+ on Minecraft 1.21.11+, dedicated server only, mod id `ultris`.
+- Dedicated server only, mod id `ultris`. Two jars from `neoforge/common`: `1.21.1` for Minecraft 1.21.1 to 1.21.10 and `1.21.11` for 1.21.11 and newer. Only `RawPayload` differs, because Mojang renamed `ResourceLocation` to `Identifier` in 1.21.11.
 - The payload is registered as `optional()` so vanilla clients without a mod list are accepted.
-- NeoForge has no event for the vanilla `minecraft:register` message. `PlayerListener` remembers each login and polls `NetworkRegistry.hasChannel` once per tick for up to 10 s, then starts the handshake. Players that never register the channel drop out of the poll silently.
+- NeoForge has no event for the vanilla `minecraft:register` message. `PlayerListener` feeds each login to core `ChannelPoller`, which polls `NetworkRegistry.hasChannel` once per tick for up to 10 s, then starts the handshake. Players that never register the channel drop out of the poll silently.
 - `NeoForgePlatform.send` checks `hasChannel` again before sending, so a packet to a vanilla client is dropped instead of throwing.
 
 ## Forge
 
-- MinecraftForge 60+ on Minecraft 1.21.10+, dedicated server only, mod id `ultris`.
-- `ForgeChannel` builds the optional payload channel. Its handler resolves the core API lazily, because the channel has to exist before the core engine is created.
+- Dedicated server only, mod id `ultris`. `forge/common` holds the API, `1.20.1` (Forge 47, built with ModDevGradle legacyforge and reobfuscated to SRG) and `1.21.10` (Forge 60+) hold the networking.
+- `1.20.1` uses an `EventNetworkChannel` accepting missing or vanilla remotes and sends `ClientboundCustomPayloadPacket` directly.
+- `1.21.10`: `ForgeChannel` builds the optional payload channel. Its handler resolves the core API lazily, because the channel has to exist before the core engine is created.
 - Same tick poll strategy as NeoForge, using `Channel.isRemotePresent`.
 
 ## Verifying an adapter by hand

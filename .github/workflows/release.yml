@@ -47,10 +47,10 @@ jobs:
             --target "$(git rev-parse HEAD)" \
             --title "Ultris $VERSION" \
             --generate-notes \
-            bukkit/build/libs/Ultris_NRC-bukkit-$VERSION.jar \
-            velocity/build/libs/Ultris_NRC-velocity-$VERSION.jar \
-            bungeecord/build/libs/Ultris_NRC-bungeecord-$VERSION.jar \
-            fabric/build/libs/Ultris_NRC-fabric-$VERSION.jar \
-            neoforge/build/libs/Ultris_NRC-neoforge-$VERSION.jar \
-            forge/build/libs/Ultris_NRC-forge-$VERSION.jar \
-            core/build/libs/Ultris_NRC-core-$VERSION.jar
+            core/build/libs/ultris-core-$VERSION.jar \
+            bukkit/build/libs/ultris-bukkit-$VERSION.jar \
+            velocity/build/libs/ultris-velocity-$VERSION.jar \
+            bungeecord/build/libs/ultris-bungeecord-$VERSION.jar \
+            fabric/*/build/libs/ultris-fabric-*-$VERSION.jar \
+            neoforge/*/build/libs/ultris-neoforge-*-$VERSION.jar \
+            forge/*/build/libs/ultris-forge-*-$VERSION.jar

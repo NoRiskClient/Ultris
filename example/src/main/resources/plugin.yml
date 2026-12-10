@@ -1,6 +1,6 @@
 name: UltrisExample
 version: "${version}"
-main: gg.norisk.serverapi.example.UltrisExamplePlugin
+main: gg.norisk.ultris.example.UltrisExamplePlugin
 api-version: "1.13"
 depend: [ Ultris ]
 authors: [ S42yt, MrKavatch, NoRiskClient ]

@@ -2,7 +2,7 @@
 
 ## How it is loader and version independent
 
-The core library **touches nothing from Minecraft**. It depends only on standard Java and a MessagePack library. Everything Minecraft-specific is behind a clean single-method outbound SPI adapter, and logging is handled via Log4j2.
+The core library **touches nothing from Minecraft**. It depends only on standard Java and a MessagePack library. Everything Minecraft-specific is behind a clean single-method outbound SPI adapter, and logging goes through `java.util.logging` so no logging library is shipped.
 
 ```mermaid
 flowchart TD
@@ -15,7 +15,7 @@ flowchart TD
         PAPI["UltrisBukkitApi · UltrisVelocityApi · UltrisBungeeApi<br/>UltrisFabricApi · UltrisNeoForgeApi · UltrisForgeApi"]
     end
 
-    subgraph core["Ultris_NRC-core (Pure Java 17)"]
+    subgraph core["ultris-core (Pure Java 17)"]
         API[UltrisApi Facade]
         NP[NrcPlayer]
         CODEC["VersionedPacketCodec<br/>MessagePack"]
@@ -98,9 +98,9 @@ core/        UltrisApi, NrcPlayer, Platform, internal/*, packet/*      pure Java
 bukkit/      UltrisBukkit, UltrisBukkitApi, NrcBukkitPlayer, internal/* shaded jar
 velocity/    UltrisVelocity, UltrisVelocityApi, NrcVelocityPlayer       shaded jar
 bungeecord/  UltrisBungee, UltrisBungeeApi, NrcBungeePlayer             shaded jar
-fabric/      UltrisFabric, UltrisFabricApi, NrcFabricPlayer             remapped, shaded, 1.21+
-neoforge/    UltrisNeoForge, UltrisNeoForgeApi, NrcNeoForgePlayer       shaded, 1.21.11+
-forge/       UltrisForge, UltrisForgeApi, NrcForgePlayer                shaded, 1.21.10+
+fabric/      common/ shared source, 1.20.1/ and 1.20.5/ add FabricTransport   remapped, shaded
+neoforge/    common/ shared source, 1.21.1/ and 1.21.11/ add RawPayload      shaded
+forge/       common/ shared API, 1.20.1/ and 1.21.10/ add networking      shaded, 1.20.1 reobfuscated to SRG
 example/     UltrisExamplePlugin, Paper plugin with /nrcapi                      thin jar
 docs/        this site (docsify, plain .md)  + llms.txt
 gradle/libs.versions.toml   every dependency version in one place
@@ -113,4 +113,4 @@ gradle/libs.versions.toml   every dependency version in one place
 ./gradlew publish            # to maven.norisk.gg, needs NORISK_NEXUS_USERNAME / _PASSWORD
 ```
 
-Jars land in `<module>/build/libs/Ultris_NRC-<module>-<v>.jar`. The `-thin` and `-dev-all` variants are intermediate outputs, ship the plain one.
+Jars land in `<module>/build/libs/ultris-<module>-<v>.jar`, loader jars in `<loader>/<mc>/build/libs/ultris-<loader>-<mc>-<v>.jar`. The `-thin` and `-dev-all` variants are intermediate outputs, ship the plain one.

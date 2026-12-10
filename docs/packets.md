@@ -2,7 +2,7 @@
 
 Direction legend: <span class="badge s2c">S → C</span> server to client, <span class="badge c2s">C → S</span> client to server.
 
-All Java classes live in `gg.norisk.serverapi.packet.s2c` / `.c2s` / `.model`, are plain records and carry `@NrcPacket`. The wire id in the [envelope](protocol.md#envelope) is derived from the class name unless the annotation sets one.
+All Java classes live in `gg.norisk.ultris.packet.s2c` / `.c2s` / `.model`, are plain records and carry `@NrcPacket`. The wire id in the [envelope](protocol.md#envelope) is derived from the class name unless the annotation sets one.
 
 ## Lifecycle
 
@@ -177,7 +177,7 @@ api.on(InstalledModsPacket.class, (player, packet) -> {
 });
 ```
 
-Platform-independent consumers (proxies, standalone anticheats) can depend on `Ultris_NRC-core` only and call `PacketCodec.decode(bytes)` on raw `ultris:nrc` messages.
+Platform-independent consumers (proxies, standalone anticheats) can depend on `ultris-core` only and call `PacketCodec.decode(bytes)` on raw `ultris:nrc` messages.
 
 ## Screens
 

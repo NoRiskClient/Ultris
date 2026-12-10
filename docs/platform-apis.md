@@ -27,7 +27,7 @@ Wrappers are value objects: two wrappers for the same UUID are equal, and creati
 
 ## Bukkit, Paper, Spigot
 
-Package `gg.norisk.serverapi.bukkit`. Depend on `gg.norisk:Ultris_NRC-bukkit` and `depend: [ Ultris ]`.
+Package `gg.norisk.ultris.bukkit`. Depend on `gg.norisk:ultris-bukkit` and `depend: [ Ultris ]`.
 
 | Type | Native |
 |---|---|
@@ -57,7 +57,7 @@ Handlers run on the main thread. Replies to `request` arrive on the main thread 
 
 ## Velocity
 
-Package `gg.norisk.serverapi.velocity`. Depend on `gg.norisk:Ultris_NRC-velocity` and `@Dependency(id = "ultris")`.
+Package `gg.norisk.ultris.velocity`. Depend on `gg.norisk:ultris-velocity` and `@Dependency(id = "ultris")`.
 
 | Type | Native |
 |---|---|
@@ -81,7 +81,7 @@ Handlers run on Velocity's event executor. Messages are not marked handled, so a
 
 ## BungeeCord, Waterfall
 
-Package `gg.norisk.serverapi.bungeecord`. Depend on `gg.norisk:Ultris_NRC-bungeecord` and `depends: [ Ultris ]`.
+Package `gg.norisk.ultris.bungeecord`. Depend on `gg.norisk:ultris-bungeecord` and `depends: [ Ultris ]`.
 
 | Type | Native |
 |---|---|
@@ -104,7 +104,7 @@ Handlers run on netty threads. Schedule through `ProxyServer.getScheduler()` bef
 
 ## Fabric
 
-Package `gg.norisk.serverapi.fabric`. Depend on the mod jar in your dev environment and declare `"ultris": "*"` in `fabric.mod.json`.
+Package `gg.norisk.ultris.fabric`. Depend on the mod jar in your dev environment and declare `"ultris": "*"` in `fabric.mod.json`.
 
 | Type | Native |
 |---|---|
@@ -127,7 +127,7 @@ public final class MyMod implements DedicatedServerModInitializer {
 
 ## NeoForge
 
-Package `gg.norisk.serverapi.neoforge`. Depend on the mod jar and add `ultris` as a required dependency in `neoforge.mods.toml`.
+Package `gg.norisk.ultris.neoforge`. Depend on the mod jar and add `ultris` as a required dependency in `neoforge.mods.toml`.
 
 | Type | Native |
 |---|---|
@@ -151,7 +151,7 @@ The adapter creates its API in its mod constructor. Because mod construction ord
 
 ## Forge
 
-Package `gg.norisk.serverapi.forge`. Depend on the mod jar and add `ultris` as a mandatory dependency in `mods.toml`.
+Package `gg.norisk.ultris.forge`. Depend on the mod jar and add `ultris` as a mandatory dependency in `mods.toml`.
 
 | Type | Native |
 |---|---|

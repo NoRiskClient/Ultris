@@ -27,13 +27,13 @@
 
 | Artifact | Runs on | Notes |
 |---|---|---|
-| `Ultris_NRC-core` | anywhere | Pure Java, no server dependency. `UltrisApi`, packets, codec. |
-| `Ultris_NRC-bukkit` | Paper, Spigot, Purpur, Folia… | `UltrisBukkitApi`, one jar for every Bukkit fork. |
-| `Ultris_NRC-velocity` | Velocity 3.x | `UltrisVelocityApi` |
-| `Ultris_NRC-bungeecord` | BungeeCord, Waterfall | `UltrisBungeeApi` |
-| `Ultris_NRC-fabric` | Fabric 1.21+ | `UltrisFabricApi`, one jar for all versions, dedicated server only. |
-| `Ultris_NRC-neoforge` | NeoForge 1.21.11+ | `UltrisNeoForgeApi`, dedicated server only. |
-| `Ultris_NRC-forge` | Forge 1.21.10+ | `UltrisForgeApi`, dedicated server only. |
+| `ultris-core` | anywhere | Pure Java, no server dependency. `UltrisApi`, packets, codec. |
+| `ultris-bukkit` | Paper, Spigot, Purpur, Folia… | `UltrisBukkitApi`, one jar for every Bukkit fork. |
+| `ultris-velocity` | Velocity 3.x | `UltrisVelocityApi` |
+| `ultris-bungeecord` | BungeeCord, Waterfall | `UltrisBungeeApi` |
+| `ultris-fabric-1.20.1`, `ultris-fabric-1.20.5` | Fabric 1.20.1 to 1.20.4, 1.20.5+ | `UltrisFabricApi`, dedicated server only. |
+| `ultris-neoforge-1.21.1`, `ultris-neoforge-1.21.11` | NeoForge 1.21.1 to 1.21.10, 1.21.11+ | `UltrisNeoForgeApi`, dedicated server only. |
+| `ultris-forge-1.20.1`, `ultris-forge-1.21.10` | Forge 1.20.1, 1.21.10+ | `UltrisForgeApi`, dedicated server only. |
 
 ## Sixty second example
 

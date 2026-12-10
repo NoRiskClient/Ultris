@@ -1,6 +1,6 @@
 name: Ultris
 version: "${version}"
-main: gg.norisk.serverapi.bukkit.UltrisBukkit
+main: gg.norisk.ultris.bukkit.UltrisBukkit
 api-version: "1.13"
 authors: [ S42yt, MrKavatch, NoRiskClient ]
 description: API to interact with the NoRisk Client.

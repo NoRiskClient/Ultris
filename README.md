@@ -16,13 +16,16 @@ Every adapter ships a `Ultris<Platform>Api` with native player types. `UltrisApi
 
 | Module | Artifact | For |
 |---|---|---|
-| core | `gg.norisk:Ultris_NRC-core` | shared engine, packets, codec, never shade |
-| bukkit | `Ultris_NRC-bukkit-<v>.jar` | Paper, Spigot, Purpur, `UltrisBukkitApi` |
-| velocity | `Ultris_NRC-velocity-<v>.jar` | Velocity 3.x, `UltrisVelocityApi` |
-| bungeecord | `Ultris_NRC-bungeecord-<v>.jar` | BungeeCord, Waterfall, `UltrisBungeeApi` |
-| fabric | `Ultris_NRC-fabric-<v>.jar` | Fabric 1.21+, one jar for all versions, `UltrisFabricApi` |
-| neoforge | `Ultris_NRC-neoforge-<v>.jar` | NeoForge 1.21.11+, `UltrisNeoForgeApi` |
-| forge | `Ultris_NRC-forge-<v>.jar` | Forge 1.21.10+, `UltrisForgeApi` |
+| core | `gg.norisk:ultris-core` | shared engine, packets, codec, never shade |
+| bukkit | `ultris-bukkit-<v>.jar` | Paper, Spigot, Purpur, `UltrisBukkitApi` |
+| velocity | `ultris-velocity-<v>.jar` | Velocity 3.x, `UltrisVelocityApi` |
+| bungeecord | `ultris-bungeecord-<v>.jar` | BungeeCord, Waterfall, `UltrisBungeeApi` |
+| fabric | `ultris-fabric-1.20.1-<v>.jar` | Fabric 1.20.1 to 1.20.4, `UltrisFabricApi` |
+| fabric | `ultris-fabric-1.20.5-<v>.jar` | Fabric 1.20.5 and newer, `UltrisFabricApi` |
+| neoforge | `ultris-neoforge-1.21.1-<v>.jar` | NeoForge 1.21.1 to 1.21.10, `UltrisNeoForgeApi` |
+| neoforge | `ultris-neoforge-1.21.11-<v>.jar` | NeoForge 1.21.11 and newer, `UltrisNeoForgeApi` |
+| forge | `ultris-forge-1.20.1-<v>.jar` | Forge 1.20.1, `UltrisForgeApi` |
+| forge | `ultris-forge-1.21.10-<v>.jar` | Forge 1.21.10 and newer, `UltrisForgeApi` |
 
 ```bash
 ./gradlew build

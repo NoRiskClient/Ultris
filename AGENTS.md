@@ -16,6 +16,8 @@ Server-side library so Minecraft servers can talk to NoRisk Client players. Pure
 - Packets are Java records implementing `Packet` annotated with `@NrcPacket`. Built-ins are listed in `PacketRegistry.BUILT_IN`; classpath scanning only works for `file:` URLs, so never rely on it for shipped packets. Adding a field is backwards compatible; renaming or changing the envelope requires bumping `PROTOCOL_VERSION`.
 - Authors are `S42yt`, `MrKavatch`, `NoRiskClient` in every manifest (`plugin.yml`, `bungee.yml`, `@Plugin`, `fabric.mod.json`, `*.toml`, POM).
 - `internal` packages are not API. Public API is everything outside them.
+- Loader code lives in `<loader>/common` and is compiled into every `<loader>/<mc>` project via `srcDir`. Code in `common` may only touch Minecraft members that exist in every supported version; anything else goes into the version folder. Gradle project names are `<loader>-<mc>`, wired in `settings.gradle.kts`.
+- Core uses `java.util.logging`, never add a logging library: it would be shaded into every jar and clash with the game.
 
 ## Layout
 
@@ -24,29 +26,29 @@ core/       UltrisApi, NrcPlayer, Platform, internal/{UltrisApiImpl,session,requ
 bukkit/     UltrisBukkit, UltrisBukkitApi, NrcBukkitPlayer, internal/{BukkitPlatform,UltrisBukkitApiImpl,listener}     plugin.yml
 velocity/   UltrisVelocity, UltrisVelocityApi, NrcVelocityPlayer, internal/*                                           @Plugin
 bungeecord/ UltrisBungee, UltrisBungeeApi, NrcBungeePlayer, internal/*                                                 bungee.yml
-fabric/     UltrisFabric, UltrisFabricApi, NrcFabricPlayer, internal/{FabricPlatform,RawPayload,listener}              fabric.mod.json   (Java 21, built on 1.21.11, intermediary, runs 1.21+)
-neoforge/   UltrisNeoForge, UltrisNeoForgeApi, NrcNeoForgePlayer, internal/*                                           neoforge.mods.toml (Java 21, NeoForge 21.11, tick-polls hasChannel)
-forge/      UltrisForge, UltrisForgeApi, NrcForgePlayer, internal/{ForgeChannel,ForgePlatform,...}                     mods.toml          (Java 21, Forge 1.21.10, tick-polls isRemotePresent)
+fabric/     common/ (UltrisFabric, UltrisFabricApi, NrcFabricPlayer, internal/*) + 1.20.1/ and 1.20.5/ (FabricTransport)   fabric.mod.json per version
+neoforge/   common/ (UltrisNeoForge, UltrisNeoForgeApi, NrcNeoForgePlayer, internal/*) + 1.21.1/ and 1.21.11/ (RawPayload)  neoforge.mods.toml per version
+forge/      common/ (UltrisForgeApi, NrcForgePlayer, UltrisForgeApiImpl) + 1.20.1/ and 1.21.10/ (entry point, networking)  mods.toml per version
 example/    UltrisExamplePlugin, Paper plugin with /nrcapi exercising every packet
 docs/       docsify site, plain .md, llms.txt
 ```
 
 ## Adding a packet
 
-1. Record in `core/src/main/java/gg/norisk/serverapi/packet/s2c` or `c2s`, `implements Packet`, annotated `@NrcPacket`.
+1. Record in `core/src/main/java/gg/norisk/ultris/packet/s2c` or `c2s`, `implements Packet`, annotated `@NrcPacket`.
 2. Add it to `PacketRegistry.BUILT_IN`.
 3. Document it in `docs/packets.md` and list it in `docs/llms.txt`.
 4. Extend `UltrisApiTest` if it changes handshake or request/response behaviour, and update the client parser in the NoRisk Client repo (`compat/serverapi/ServerApiPackets.kt`).
 
 ## Adding a platform
 
-Follow `docs/adding-a-platform.md`: `Nrc<Platform>Player` wrapper, `Ultris<Platform>Api` + `internal/Ultris<Platform>ApiImpl` facade, `internal/<Platform>Platform` implementing `Platform`, listeners in `internal/listener`, entry point `Ultris<Platform>` calling `UltrisApi.create(platform)` exactly once. Shade core + libs, relocate `com.fasterxml.jackson` and `org.msgpack` to `gg.norisk.serverapi.libs.*`. Add the module to `settings.gradle.kts`.
+Follow `docs/adding-a-platform.md`: `Nrc<Platform>Player` wrapper, `Ultris<Platform>Api` + `internal/Ultris<Platform>ApiImpl` facade, `internal/<Platform>Platform` implementing `Platform`, listeners in `internal/listener`, entry point `Ultris<Platform>` calling `UltrisApi.create(platform)` exactly once. Shade core + libs, relocate `com.fasterxml.jackson` and `org.msgpack` to `gg.norisk.ultris.libs.*`. Add the module to `settings.gradle.kts`.
 
 ## Build & test
 
 ```bash
 ./gradlew :core:test                                   # protocol tests, fast
 ./gradlew :core:build :bukkit:build :velocity:build :bungeecord:build :example:build   # light modules
-./gradlew :fabric:build                                # downloads Minecraft on first run
-./gradlew :neoforge:build :forge:build                 # heavy, ModDevGradle and ForgeGradle patch Minecraft on first run
+./gradlew :fabric-1.20.1:build :fabric-1.20.5:build     # downloads Minecraft on first run
+./gradlew :neoforge-1.21.1:build :neoforge-1.21.11:build :forge-1.20.1:build :forge-1.21.10:build   # heavy, patches Minecraft on first run
 ```

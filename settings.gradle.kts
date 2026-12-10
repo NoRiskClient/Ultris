@@ -12,6 +12,11 @@ plugins {
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
 }
 
-rootProject.name = "Ultris_NRC"
+rootProject.name = "ultris"
 
-include("core", "bukkit", "velocity", "bungeecord", "fabric", "neoforge", "forge", "example")
+include("core", "bukkit", "velocity", "bungeecord", "example")
+
+listOf("fabric-1.20.1", "fabric-1.20.5", "neoforge-1.21.1", "neoforge-1.21.11", "forge-1.20.1", "forge-1.21.10").forEach { name ->
+    include(name)
+    project(":$name").projectDir = file(name.replaceFirst("-", "/"))
+}

@@ -6,12 +6,15 @@ Drop the jar for your platform into `plugins/` or `mods/`. It registers the `ult
 
 | Platform | Jar | Needs |
 |---|---|---|
-| Paper, Spigot, any Bukkit fork | `Ultris_NRC-bukkit-<version>.jar` | Java 17+ |
-| Velocity 3.x | `Ultris_NRC-velocity-<version>.jar` | Java 17+ |
-| BungeeCord, Waterfall | `Ultris_NRC-bungeecord-<version>.jar` | Java 17+ |
-| Fabric 1.21+ | `Ultris_NRC-fabric-<version>.jar` | Fabric API, Java 21 |
-| NeoForge 1.21.11+ | `Ultris_NRC-neoforge-<version>.jar` | Java 21 |
-| Forge 1.21.10+ | `Ultris_NRC-forge-<version>.jar` | Java 21 |
+| Paper, Spigot, any Bukkit fork | `ultris-bukkit-<version>.jar` | Java 17+ |
+| Velocity 3.x | `ultris-velocity-<version>.jar` | Java 17+ |
+| BungeeCord, Waterfall | `ultris-bungeecord-<version>.jar` | Java 17+ |
+| Fabric 1.20.1 to 1.20.4 | `ultris-fabric-1.20.1-<version>.jar` | Fabric API, Java 17 |
+| Fabric 1.20.5+ | `ultris-fabric-1.20.5-<version>.jar` | Fabric API, Java 21 |
+| NeoForge 1.21.1 to 1.21.10 | `ultris-neoforge-1.21.1-<version>.jar` | Java 21 |
+| NeoForge 1.21.11+ | `ultris-neoforge-1.21.11-<version>.jar` | Java 21 |
+| Forge 1.20.1 | `ultris-forge-1.20.1-<version>.jar` | Java 17 |
+| Forge 1.21.10+ | `ultris-forge-1.21.10-<version>.jar` | Java 21 |
 
 ## 2. Depend on the module for your platform
 
@@ -27,7 +30,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly("gg.norisk:Ultris_NRC-bukkit:1.0.0")
+    compileOnly("gg.norisk:ultris-bukkit:1.0.0")
 }
 ```
 
@@ -39,7 +42,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly 'gg.norisk:Ultris_NRC-bukkit:1.0.0'
+    compileOnly 'gg.norisk:ultris-bukkit:1.0.0'
 }
 ```
 
@@ -53,7 +56,7 @@ dependencies {
 
 <dependency>
     <groupId>gg.norisk</groupId>
-    <artifactId>Ultris_NRC-bukkit</artifactId>
+    <artifactId>ultris-bukkit</artifactId>
     <version>1.0.0</version>
     <scope>provided</scope>
 </dependency>
@@ -61,7 +64,7 @@ dependencies {
 
 <!-- tabs:end -->
 
-Artifact per platform: `Ultris_NRC-bukkit`, `Ultris_NRC-velocity`, `Ultris_NRC-bungeecord`, `Ultris_NRC-fabric`, `Ultris_NRC-neoforge`, `Ultris_NRC-forge`. Platform-neutral code depends on `Ultris_NRC-core` only.
+Artifact per platform: `ultris-bukkit`, `ultris-velocity`, `ultris-bungeecord`, `ultris-fabric-<mc>`, `ultris-neoforge-<mc>`, `ultris-forge-<mc>` where `<mc>` is the lowest Minecraft version of the jar. Every loader jar of one loader exposes the same API. Platform-neutral code depends on `ultris-core` only.
 
 ## 3. Declare the load order
 

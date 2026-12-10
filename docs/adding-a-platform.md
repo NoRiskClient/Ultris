@@ -18,7 +18,7 @@ No channel-registered event? Copy the tick poll from the NeoForge adapter: remem
 ```
 myplatform/
   build.gradle.kts
-  src/main/java/gg/norisk/serverapi/myplatform/
+  src/main/java/gg/norisk/ultris/myplatform/
     UltrisMyPlatform.java
     UltrisMyPlatformApi.java
     NrcMyPlatformPlayer.java
@@ -46,8 +46,8 @@ dependencies {
 tasks.shadowJar {
     archiveClassifier = ""
     configurations = listOf(shade)
-    relocate("com.fasterxml.jackson", "gg.norisk.serverapi.libs.jackson")
-    relocate("org.msgpack", "gg.norisk.serverapi.libs.msgpack")
+    relocate("com.fasterxml.jackson", "gg.norisk.ultris.libs.jackson")
+    relocate("org.msgpack", "gg.norisk.ultris.libs.msgpack")
 }
 
 tasks.jar { archiveClassifier = "thin" }

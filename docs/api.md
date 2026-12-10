@@ -1,6 +1,6 @@
 # Core API
 
-Everything in this page lives in `gg.norisk.serverapi` and works the same on every platform. It deals in UUIDs only. If you write a plugin for one specific platform, the [Platform APIs](platform-apis.md) wrap the same calls with native player types and are usually the better entry point.
+Everything in this page lives in `gg.norisk.ultris` and works the same on every platform. It deals in UUIDs only. If you write a plugin for one specific platform, the [Platform APIs](platform-apis.md) wrap the same calls with native player types and are usually the better entry point.
 
 ## Which API to pick
 

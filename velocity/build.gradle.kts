@@ -10,8 +10,8 @@ dependencies {
 
 tasks.shadowJar {
     archiveClassifier = ""
-    relocate("com.fasterxml.jackson", "gg.norisk.serverapi.libs.jackson")
-    relocate("org.msgpack", "gg.norisk.serverapi.libs.msgpack")
+    relocate("com.fasterxml.jackson", "gg.norisk.ultris.libs.jackson")
+    relocate("org.msgpack", "gg.norisk.ultris.libs.msgpack")
 }
 
 tasks.jar { archiveClassifier = "thin" }

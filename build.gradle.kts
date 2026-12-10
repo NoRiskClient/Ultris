@@ -4,13 +4,12 @@ plugins {
     alias(libs.plugins.shadow) apply false
     alias(libs.plugins.loom) apply false
     alias(libs.plugins.moddev) apply false
+    alias(libs.plugins.legacyforge) apply false
     alias(libs.plugins.forgegradle) apply false
 }
 
-val modLoaders = setOf("fabric", "forge", "neoforge")
+val java21Projects = setOf("fabric-1.20.5", "neoforge-1.21.1", "neoforge-1.21.11", "forge-1.21.10")
 val lombok = libs.lombok
-val log4jApi = libs.log4j.api
-val log4jCore = libs.log4j.core
 val ultrisVersion = libs.versions.ultris.get()
 
 allprojects {
@@ -29,8 +28,6 @@ subprojects {
         annotationProcessor(lombok)
         testCompileOnly(lombok)
         testAnnotationProcessor(lombok)
-        api(log4jApi)
-        runtimeOnly(log4jCore)
     }
 
     repositories {
@@ -61,7 +58,7 @@ subprojects {
 
     tasks.withType<JavaCompile>().configureEach {
         options.encoding = "UTF-8"
-        options.release = if (project.name in modLoaders) 21 else 17
+        options.release = if (project.name in java21Projects) 21 else 17
     }
 
     base.archivesName = "${rootProject.name}-${project.name}"

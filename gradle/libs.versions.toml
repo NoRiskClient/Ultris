@@ -4,16 +4,19 @@ msgpack = "0.9.12"
 paper = "1.20.4-R0.1-SNAPSHOT"
 velocity = "3.4.0-SNAPSHOT"
 bungeecord = "26.1-R0.1-SNAPSHOT"
-minecraft = "1.21.11"
 fabric-loader = "0.19.5"
-fabric-api = "0.141.6+1.21.11"
+fabric-mc1201 = "1.20.1"
+fabric-api-mc1201 = "0.92.13+1.20.1"
+fabric-mc1206 = "1.20.6"
+fabric-api-mc1206 = "0.100.8+1.20.6"
 loom = "1.17.20"
-neoforge = "21.11.45"
-forge = "1.21.10-60.1.15"
+neoforge-mc1211 = "21.1.268"
+neoforge-mc12111 = "21.11.45"
+forge-mc1201 = "1.20.1-47.4.29"
+forge-mc12110 = "1.21.10-60.1.15"
 moddev = "2.0.146"
 forgegradle = "7.0.36"
 shadow = "9.6.1"
-log4j = "2.24.3"
 junit = "5.11.4"
 lombok = "1.18.48"
 
@@ -23,17 +26,18 @@ msgpack-jackson = { module = "org.msgpack:jackson-dataformat-msgpack", version.r
 paper = { module = "io.papermc.paper:paper-api", version.ref = "paper" }
 velocity = { module = "com.velocitypowered:velocity-api", version.ref = "velocity" }
 bungeecord = { module = "net.md-5:bungeecord-api", version.ref = "bungeecord" }
-minecraft = { module = "com.mojang:minecraft", version.ref = "minecraft" }
+minecraft-mc1201 = { module = "com.mojang:minecraft", version.ref = "fabric-mc1201" }
+minecraft-mc1206 = { module = "com.mojang:minecraft", version.ref = "fabric-mc1206" }
 fabric-loader = { module = "net.fabricmc:fabric-loader", version.ref = "fabric-loader" }
-fabric-api = { module = "net.fabricmc.fabric-api:fabric-api", version.ref = "fabric-api" }
-forge = { module = "net.minecraftforge:forge", version.ref = "forge" }
+fabric-api-mc1201 = { module = "net.fabricmc.fabric-api:fabric-api", version.ref = "fabric-api-mc1201" }
+fabric-api-mc1206 = { module = "net.fabricmc.fabric-api:fabric-api", version.ref = "fabric-api-mc1206" }
+forge-mc12110 = { module = "net.minecraftforge:forge", version.ref = "forge-mc12110" }
 junit = { module = "org.junit.jupiter:junit-jupiter", version.ref = "junit" }
 junit-launcher = { module = "org.junit.platform:junit-platform-launcher" }
-log4j-api = { module = "org.apache.logging.log4j:log4j-api", version.ref = "log4j" }
-log4j-core = { module = "org.apache.logging.log4j:log4j-core", version.ref = "log4j" }
 
 [plugins]
 shadow = { id = "com.gradleup.shadow", version.ref = "shadow" }
 loom = { id = "fabric-loom", version.ref = "loom" }
 moddev = { id = "net.neoforged.moddev", version.ref = "moddev" }
+legacyforge = { id = "net.neoforged.moddev.legacyforge", version.ref = "moddev" }
 forgegradle = { id = "net.minecraftforge.gradle", version.ref = "forgegradle" }
