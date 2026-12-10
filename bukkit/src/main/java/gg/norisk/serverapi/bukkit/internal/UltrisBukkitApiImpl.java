@@ -1,7 +1,7 @@
 package gg.norisk.serverapi.bukkit.internal;
 
-import gg.norisk.serverapi.NoRiskServerApi;
-import gg.norisk.serverapi.bukkit.NoRiskBukkitApi;
+import gg.norisk.serverapi.UltrisApi;
+import gg.norisk.serverapi.bukkit.UltrisBukkitApi;
 import gg.norisk.serverapi.bukkit.NrcBukkitPlayer;
 import gg.norisk.serverapi.packet.Packet;
 import lombok.NonNull;
@@ -12,26 +12,26 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BiConsumer;
 
-public final class NoRiskBukkitApiImpl implements NoRiskBukkitApi {
+public final class UltrisBukkitApiImpl implements UltrisBukkitApi {
 
-    private static volatile NoRiskBukkitApiImpl instance;
+    private static volatile UltrisBukkitApiImpl instance;
 
-    private final NoRiskServerApi coreApi;
+    private final UltrisApi coreApi;
 
-    public NoRiskBukkitApiImpl(@NonNull NoRiskServerApi coreApi) {
+    public UltrisBukkitApiImpl(@NonNull UltrisApi coreApi) {
         this.coreApi = coreApi;
     }
 
-    public static NoRiskBukkitApiImpl create(NoRiskServerApi coreApi) {
-        NoRiskBukkitApiImpl api = new NoRiskBukkitApiImpl(coreApi);
+    public static UltrisBukkitApiImpl create(UltrisApi coreApi) {
+        UltrisBukkitApiImpl api = new UltrisBukkitApiImpl(coreApi);
         instance = api;
         return api;
     }
 
-    public static NoRiskBukkitApiImpl get() {
-        NoRiskBukkitApiImpl current = instance;
+    public static UltrisBukkitApiImpl get() {
+        UltrisBukkitApiImpl current = instance;
         if (current == null) {
-            throw new IllegalStateException("NoRiskBukkitApi not initialized, is the NoRiskClientServerAPI plugin enabled?");
+            throw new IllegalStateException("UltrisBukkitApi not initialized, is the Ultris plugin enabled?");
         }
         return current;
     }

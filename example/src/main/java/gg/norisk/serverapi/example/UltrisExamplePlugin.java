@@ -1,9 +1,11 @@
 package gg.norisk.serverapi.example;
 
-import gg.norisk.serverapi.bukkit.NoRiskBukkitApi;
+import gg.norisk.serverapi.bukkit.UltrisBukkitApi;
 import gg.norisk.serverapi.bukkit.NrcBukkitPlayer;
 import gg.norisk.serverapi.packet.c2s.AckPacket;
 import gg.norisk.serverapi.packet.c2s.InputbarResponsePacket;
+import gg.norisk.serverapi.packet.c2s.InstalledModsPacket;
+import gg.norisk.serverapi.packet.c2s.ScreenActionPacket;
 import gg.norisk.serverapi.packet.model.Coordinates;
 import gg.norisk.serverapi.packet.model.Dimension;
 import gg.norisk.serverapi.packet.model.Module;
@@ -12,6 +14,8 @@ import gg.norisk.serverapi.packet.s2c.MarkerPacket;
 import gg.norisk.serverapi.packet.s2c.GamemodePacket;
 import gg.norisk.serverapi.packet.s2c.InputbarPacket;
 import gg.norisk.serverapi.packet.s2c.ModuleDeactivatePacket;
+import gg.norisk.serverapi.packet.s2c.ScreenClosePacket;
+import gg.norisk.serverapi.packet.s2c.ScreenPacket;
 import gg.norisk.serverapi.packet.s2c.ToastPacket;
 import gg.norisk.serverapi.packet.s2c.WheelPacket;
 import org.bukkit.Location;
@@ -27,17 +31,20 @@ import java.awt.Color;
 import java.util.List;
 import java.util.Locale;
 
-public final class NrcExamplePlugin extends JavaPlugin implements Listener {
+public final class UltrisExamplePlugin extends JavaPlugin implements Listener {
 
-    private NoRiskBukkitApi api;
+    private UltrisBukkitApi api;
 
     @Override
     public void onEnable() {
-        api = NoRiskBukkitApi.get();
+        api = UltrisBukkitApi.get();
         getServer().getPluginManager().registerEvents(this, this);
         api.on(AckPacket.class, (player, ack) -> getLogger().info(player.uuid() + " acked a request"));
         api.on(InputbarResponsePacket.class, (player, response) ->
                 getLogger().info(player.uuid() + " answered an inputbar outside of a request: " + response));
+        api.on(InstalledModsPacket.class, (player, packet) ->
+                getLogger().info(player.uuid() + " runs " + packet.mods().size() + " mods"));
+        api.on(ScreenActionPacket.class, this::screenAction);
     }
 
     @EventHandler
@@ -45,14 +52,14 @@ public final class NrcExamplePlugin extends JavaPlugin implements Listener {
         api.getNrc(event.getPlayer()).thenAccept(optionalPlayer -> optionalPlayer.ifPresent(player -> {
             getLogger().info(player.player().getName() + " joined with NoRisk Client " + player.handshake().clientVersion()
                     + " on " + player.handshake().loader() + " " + player.handshake().minecraftVersion());
-            player.send(new ToastPacket("NoRisk Server API", "Handshake complete, protocol " + player.protocolVersion(), true, true, player.uuid(), ToastType.SUCCESS));
+            player.send(new ToastPacket("Ultris", "Handshake complete, protocol " + player.protocolVersion(), true, true, player.uuid(), ToastType.SUCCESS));
         }));
     }
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (args.length == 0) {
-            sender.sendMessage("/nrcapi <toast|gamemode|modules|wheel|inputbar|marker|all>");
+            sender.sendMessage("/nrcapi <toast|gamemode|modules|wheel|inputbar|marker|mods|screen|all>");
             return true;
         }
         if (!(sender instanceof Player bukkitPlayer)) {
@@ -77,6 +84,8 @@ public final class NrcExamplePlugin extends JavaPlugin implements Listener {
                     }
                     case "inputbar" -> inputbar(player);
                     case "marker" -> marker(player);
+                    case "mods" -> player.mods().forEach(mod -> sender.sendMessage(mod.id() + " " + mod.version() + " " + mod.type()));
+                    case "screen" -> screen(player);
                     case "all" -> {
                         toast(player);
                         player.send(new GamemodePacket("Bedwars"));
@@ -111,6 +120,28 @@ public final class NrcExamplePlugin extends JavaPlugin implements Listener {
                     getServer().getScheduler().runTask(this, () -> bukkitPlayer.sendMessage("No answer: " + t.getMessage()));
                     return null;
                 });
+    }
+
+    private void screen(NrcBukkitPlayer player) {
+        player.send(ScreenPacket.builder("example")
+                .title("Ultris")
+                .text("Rendered by the client", new Color(85, 212, 255))
+                .input("name", "Your name", 16)
+                .button("greet", "Greet me")
+                .button("close", "Close")
+                .build());
+    }
+
+    private void screenAction(NrcBukkitPlayer player, ScreenActionPacket action) {
+        if (!"example".equals(action.screen()) || action.closed()) {
+            return;
+        }
+        if ("close".equals(action.element())) {
+            player.send(new ScreenClosePacket("example"));
+            return;
+        }
+        String name = action.inputs() == null ? "" : action.inputs().getOrDefault("name", "");
+        getServer().getScheduler().runTask(this, () -> player.player().sendMessage("Hello " + name));
     }
 
     private void marker(NrcBukkitPlayer player) {

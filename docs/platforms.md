@@ -4,11 +4,11 @@ An adapter is the plugin or mod you install on the server. It owns the plugin ch
 
 ```
 <platform>/
-  NrcServerApi<Platform>          entry point: plugin main class or mod initializer
-  NoRisk<Platform>Api             developer facade, static get()
+  Ultris<Platform>          entry point: plugin main class or mod initializer
+  Ultris<Platform>Api             developer facade, static get()
   Nrc<Platform>Player             wrapper around NrcPlayer with the native player
   internal/<Platform>Platform     implements Platform.send(UUID, byte[])
-  internal/NoRisk<Platform>ApiImpl
+  internal/Ultris<Platform>ApiImpl
   internal/listener/*             channel-registered, message, quit hooks
 ```
 
@@ -18,12 +18,12 @@ An adapter is the plugin or mod you install on the server. It owns the plugin ch
 
 | Module | Entry point | Facade | Channel-registered hook | Message hook | Quit hook |
 |---|---|---|---|---|---|
-| bukkit | `NrcServerApiBukkit` | `NoRiskBukkitApi` | `PlayerRegisterChannelEvent` | `IncomingMessageListener` | `PlayerQuitEvent` |
-| velocity | `NrcServerApiVelocity` | `NoRiskVelocityApi` | `PlayerChannelRegisterEvent` | `PluginMessageEvent` | `DisconnectEvent` |
-| bungeecord | `NrcServerApiBungee` | `NoRiskBungeeApi` | `PluginMessageEvent` tag `minecraft:register` or `REGISTER` | `PluginMessageEvent` | `PlayerDisconnectEvent` |
-| fabric | `NrcServerApiFabric` | `NoRiskFabricApi` | `S2CPlayChannelEvents.REGISTER` | `ServerPlayNetworking` receiver | `ServerPlayConnectionEvents.DISCONNECT` |
-| neoforge | `NrcServerApiNeoForge` | `NoRiskNeoForgeApi` | tick poll on `NetworkRegistry.hasChannel` | `RegisterPayloadHandlersEvent` registrar | `PlayerLoggedOutEvent` |
-| forge | `NrcServerApiForge` | `NoRiskForgeApi` | tick poll on `Channel.isRemotePresent` | `ChannelBuilder` payload channel | `PlayerLoggedOutEvent` |
+| bukkit | `UltrisBukkit` | `UltrisBukkitApi` | `PlayerRegisterChannelEvent` | `IncomingMessageListener` | `PlayerQuitEvent` |
+| velocity | `UltrisVelocity` | `UltrisVelocityApi` | `PlayerChannelRegisterEvent` | `PluginMessageEvent` | `DisconnectEvent` |
+| bungeecord | `UltrisBungee` | `UltrisBungeeApi` | `PluginMessageEvent` tag `minecraft:register` or `REGISTER` | `PluginMessageEvent` | `PlayerDisconnectEvent` |
+| fabric | `UltrisFabric` | `UltrisFabricApi` | `S2CPlayChannelEvents.REGISTER` | `ServerPlayNetworking` receiver | `ServerPlayConnectionEvents.DISCONNECT` |
+| neoforge | `UltrisNeoForge` | `UltrisNeoForgeApi` | tick poll on `NetworkRegistry.hasChannel` | `RegisterPayloadHandlersEvent` registrar | `PlayerLoggedOutEvent` |
+| forge | `UltrisForge` | `UltrisForgeApi` | tick poll on `Channel.isRemotePresent` | `ChannelBuilder` payload channel | `PlayerLoggedOutEvent` |
 
 ## Version ranges
 
@@ -38,14 +38,14 @@ An adapter is the plugin or mod you install on the server. It owns the plugin ch
 
 ## Bukkit, Paper, Spigot, Purpur, Folia
 
-- Plugin name `NoRiskClientServerAPI`, `api-version: 1.13`, one jar for every fork.
+- Plugin name `Ultris`, `api-version: 1.13`, one jar for every fork.
 - Bukkit drops `sendPluginMessage` to clients that never registered the channel, so the handshake starts on `PlayerRegisterChannelEvent`, never on join.
 - `onDisable` unregisters both plugin channels and every listener, so `/reload` works.
 - Handlers run on the main thread.
 
 ## Velocity
 
-- Plugin id `nrc-server-api`, Velocity 3.x, Java 17.
+- Plugin id `ultris`, Velocity 3.x, Java 17.
 - Client messages are not marked handled. A backend running the Bukkit adapter still receives them. Run the adapter on the proxy or on the backends, not both, or the client gets two handshakes.
 - The channel is unregistered on `ProxyShutdownEvent`.
 
@@ -75,14 +75,14 @@ Only six Minecraft members are touched, all stable since 1.21:
 
 ## NeoForge
 
-- NeoForge 21.11+ on Minecraft 1.21.11+, dedicated server only, mod id `nrc_server_api`.
+- NeoForge 21.11+ on Minecraft 1.21.11+, dedicated server only, mod id `ultris`.
 - The payload is registered as `optional()` so vanilla clients without a mod list are accepted.
 - NeoForge has no event for the vanilla `minecraft:register` message. `PlayerListener` remembers each login and polls `NetworkRegistry.hasChannel` once per tick for up to 10 s, then starts the handshake. Players that never register the channel drop out of the poll silently.
 - `NeoForgePlatform.send` checks `hasChannel` again before sending, so a packet to a vanilla client is dropped instead of throwing.
 
 ## Forge
 
-- MinecraftForge 60+ on Minecraft 1.21.10+, dedicated server only, mod id `nrc_server_api`.
+- MinecraftForge 60+ on Minecraft 1.21.10+, dedicated server only, mod id `ultris`.
 - `ForgeChannel` builds the optional payload channel. Its handler resolves the core API lazily, because the channel has to exist before the core engine is created.
 - Same tick poll strategy as NeoForge, using `Channel.isRemotePresent`.
 
@@ -91,7 +91,7 @@ Only six Minecraft members are touched, all stable since 1.21:
 There is no live-server test in the repo. With a NoRisk Client:
 
 1. Join. The server log shows nothing on success, a `Rejected … unsupported protocol` warning on a protocol mismatch.
-2. From another plugin, `NoRisk<Platform>Api.get().players()` lists the player.
+2. From another plugin, `Ultris<Platform>Api.get().players()` lists the player.
 3. Send a `ToastPacket`, it appears on the client.
 4. Send an `InputbarPacket` through `request`, the reply completes the future.
 

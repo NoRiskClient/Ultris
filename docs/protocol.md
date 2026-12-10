@@ -11,11 +11,11 @@ API version  =  <protocol>.<major>.<minor/hotfix>
 - **Major**: new packets or fields, backwards compatible on the wire.
 - **Minor / hotfix**: no wire change.
 
-Constants live in `NoRiskServerApi`:
+Constants live in `UltrisApi`:
 
 | Constant | Value |
 |---|---|
-| `CHANNEL` | `nrc:server_api` |
+| `CHANNEL` | `ultris:nrc` |
 | `PROTOCOL_VERSION` | `1` |
 | `SUPPORTED_PROTOCOL_VERSIONS` | `[1]` |
 | `API_VERSION` | `1.0.0` |
@@ -28,9 +28,9 @@ Constants live in `NoRiskServerApi`:
 ```mermaid
 sequenceDiagram
     participant C as NoRisk Client
-    participant S as Server (nrc-server-api)
+    participant S as Server (ultris)
 
-    C->>S: minecraft:register  "nrc:server_api"
+    C->>S: minecraft:register  "ultris:nrc"
     Note over S: channel registered → start handshake
     S->>C: handshake { protocolVersion: 1, supportedProtocolVersions: [1], apiVersion: "1.0.0" }
     alt client supports a listed protocol version
@@ -45,7 +45,7 @@ sequenceDiagram
     end
 ```
 
-1. **Client registers the channel.** Vanilla `minecraft:register` (or `REGISTER` on 1.12-) carrying `nrc:server_api`. Platforms fire an event for this; Bukkit would otherwise silently drop messages on unregistered channels.
+1. **Client registers the channel.** Vanilla `minecraft:register` (or `REGISTER` on 1.12-) carrying `ultris:nrc`. Platforms fire an event for this; Bukkit would otherwise silently drop messages on unregistered channels.
 2. **Server sends `handshake`** with its active protocol version, every supported version and the API version. Nothing is sent before this.
 3. **Client answers `handshake_response`** with the protocol version it chose plus metadata. If the client cannot speak any listed version it may simply stay silent.
 4. **Server checks** `protocolVersion ∈ SUPPORTED_PROTOCOL_VERSIONS`.

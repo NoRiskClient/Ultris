@@ -1,6 +1,6 @@
 package gg.norisk.serverapi.bukkit.internal.listener;
 
-import gg.norisk.serverapi.NoRiskServerApi;
+import gg.norisk.serverapi.UltrisApi;
 import lombok.NonNull;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -9,15 +9,15 @@ import org.bukkit.event.player.PlayerRegisterChannelEvent;
 
 public final class PlayerListener implements Listener {
 
-    private final NoRiskServerApi api;
+    private final UltrisApi api;
 
-    public PlayerListener(@NonNull NoRiskServerApi api) {
+    public PlayerListener(@NonNull UltrisApi api) {
         this.api = api;
     }
 
     @EventHandler
     public void onChannelRegister(PlayerRegisterChannelEvent event) {
-        if (NoRiskServerApi.CHANNEL.equals(event.getChannel())) {
+        if (UltrisApi.CHANNEL.equals(event.getChannel())) {
             api.handleChannelRegistered(event.getPlayer().getUniqueId());
         }
     }

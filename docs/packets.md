@@ -159,6 +159,80 @@ player.send(new NpcCosmeticsPacket(npcUuid, List.of(capeId, hatId)));
 player.send(new NpcEmotePacket(npcUuid, "cow", true));
 ```
 
+### `installed_mods` <span class="badge c2s">C → S</span>
+
+`InstalledModsPacket`: every mod the client has loaded. Sent unprompted right after `handshake_response` and again whenever the list changes. The latest list is kept on `NrcPlayer.mods()` (empty until it arrives) and dispatched to `on(InstalledModsPacket.class, ...)` handlers, so an anticheat can kick for forbidden mods on join.
+
+| Field | Type | Description |
+|---|---|---|
+| `mods` | `InstalledMod[]` | Loaded mods. |
+
+`InstalledMod` on the wire: `{ id: str, name: str, version: str, type: "INTERNAL" \| "EXTERNAL" }`. `INTERNAL` is bundled with the NoRisk Client, `EXTERNAL` was added by the player. An unknown `type` from a newer client decodes as `null`.
+
+```java
+api.on(InstalledModsPacket.class, (player, packet) -> {
+    if (packet.mods().stream().anyMatch(mod -> FORBIDDEN.contains(mod.id()))) {
+        player.player().kickPlayer("Forbidden mod");
+    }
+});
+```
+
+Platform-independent consumers (proxies, standalone anticheats) can depend on `Ultris_NRC-core` only and call `PacketCodec.decode(bytes)` on raw `ultris:nrc` messages.
+
+## Screens
+
+UIs rendered by the client itself. Elements are stacked top to bottom in list order and centered, so the layout works on every GUI scale and Minecraft version.
+
+### `screen` <span class="badge s2c">S → C</span>
+
+`ScreenPacket`: opens a screen. Sending a screen with the id of the open one replaces it.
+
+| Field | Type | Description |
+|---|---|---|
+| `id` | str | Screen id, echoed in every `screen_action`. |
+| `title` | str | Title above the elements. |
+| `elements` | `UiElement[]` | Top to bottom. |
+
+`UiElement` on the wire: `{ id: str\|nil, type: "TEXT" \| "BUTTON" \| "INPUT", text: str, color: {r,g,b}\|nil, maxLength: int }`. `text` is the line for `TEXT`, the label for `BUTTON` and the placeholder for `INPUT`. `color` only applies to `TEXT`, `maxLength` only to `INPUT`. Clients skip elements with an unknown or `nil` type.
+
+```java
+player.send(ScreenPacket.builder("shop")
+        .title("Shop")
+        .text("Pick an item", new Color(255, 170, 0))
+        .input("amount", "How many?", 3)
+        .button("buy", "Buy")
+        .button("cancel", "Cancel")
+        .build());
+```
+
+### `screen_close` <span class="badge s2c">S → C</span>
+
+`ScreenClosePacket`: closes the screen with this id, ignored if it is not open.
+
+| Field | Type |
+|---|---|
+| `id` | str |
+
+### `screen_action` <span class="badge c2s">C → S</span>
+
+`ScreenActionPacket`: the player clicked a button or closed the screen. The screen stays open after a click until the server sends `screen_close` or a new `screen`.
+
+| Field | Type | Description |
+|---|---|---|
+| `screen` | str | Screen id. |
+| `element` | str | Clicked button id, nil when closed. |
+| `inputs` | map&lt;str, str&gt; | Current text of every `INPUT`, keyed by element id. |
+| `closed` | bool | Player closed the screen. |
+
+```java
+api.on(ScreenActionPacket.class, (player, action) -> {
+    if ("shop".equals(action.screen()) && "buy".equals(action.element())) {
+        buy(player, action.inputs().get("amount"));
+        player.send(new ScreenClosePacket("shop"));
+    }
+});
+```
+
 ## Registering your own packets
 
 Both server and client must know the type id. Annotate the record and register it once, before the first message:

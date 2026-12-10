@@ -2,7 +2,9 @@ package gg.norisk.serverapi.packet;
 
 import gg.norisk.serverapi.packet.c2s.AckPacket;
 import gg.norisk.serverapi.packet.c2s.HandshakeResponsePacket;
+import gg.norisk.serverapi.packet.c2s.InstalledModsPacket;
 import gg.norisk.serverapi.packet.c2s.InputbarResponsePacket;
+import gg.norisk.serverapi.packet.c2s.ScreenActionPacket;
 import gg.norisk.serverapi.packet.s2c.MarkerPacket;
 import gg.norisk.serverapi.packet.s2c.GamemodePacket;
 import gg.norisk.serverapi.packet.s2c.HandshakePacket;
@@ -12,6 +14,8 @@ import gg.norisk.serverapi.packet.s2c.ModuleDeactivatePacket;
 import gg.norisk.serverapi.packet.s2c.NpcCosmeticsPacket;
 import gg.norisk.serverapi.packet.s2c.NpcEmotePacket;
 import gg.norisk.serverapi.packet.s2c.NrcPacket;
+import gg.norisk.serverapi.packet.s2c.ScreenClosePacket;
+import gg.norisk.serverapi.packet.s2c.ScreenPacket;
 import gg.norisk.serverapi.packet.s2c.ToastPacket;
 import gg.norisk.serverapi.packet.s2c.WheelPacket;
 
@@ -44,7 +48,11 @@ public final class PacketRegistry {
             InputbarResponsePacket.class,
             MarkerPacket.class,
             NpcCosmeticsPacket.class,
-            NpcEmotePacket.class
+            NpcEmotePacket.class,
+            InstalledModsPacket.class,
+            ScreenPacket.class,
+            ScreenClosePacket.class,
+            ScreenActionPacket.class
     );
 
     static {

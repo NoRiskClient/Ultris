@@ -1,9 +1,9 @@
 package gg.norisk.serverapi.internal.handshake;
 
-import gg.norisk.serverapi.NoRiskServerApi;
+import gg.norisk.serverapi.UltrisApi;
 import gg.norisk.serverapi.NrcPlayer;
 import gg.norisk.serverapi.Platform;
-import gg.norisk.serverapi.internal.NoRiskServerApiImpl;
+import gg.norisk.serverapi.internal.UltrisApiImpl;
 import gg.norisk.serverapi.internal.session.SessionManager;
 import gg.norisk.serverapi.packet.Packet;
 import gg.norisk.serverapi.packet.PacketCodec;
@@ -43,11 +43,11 @@ public final class HandshakeHandler {
     }
 
     public void channelRegistered(UUID uuid) {
-        send(uuid, new HandshakePacket(NoRiskServerApi.PROTOCOL_VERSION, NoRiskServerApi.SUPPORTED_PROTOCOL_VERSIONS, NoRiskServerApi.API_VERSION));
+        send(uuid, new HandshakePacket(UltrisApi.PROTOCOL_VERSION, UltrisApi.SUPPORTED_PROTOCOL_VERSIONS, UltrisApi.API_VERSION));
     }
 
-    public void handle(UUID uuid, HandshakeResponsePacket handshake, NoRiskServerApiImpl api) {
-        if (!NoRiskServerApi.SUPPORTED_PROTOCOL_VERSIONS.contains(handshake.protocolVersion())) {
+    public void handle(UUID uuid, HandshakeResponsePacket handshake, UltrisApiImpl api) {
+        if (!UltrisApi.SUPPORTED_PROTOCOL_VERSIONS.contains(handshake.protocolVersion())) {
             log.warn("Rejected " + uuid + " (client " + handshake.clientVersion() + "): unsupported protocol " + handshake.protocolVersion());
             abort(uuid);
             return;
@@ -84,6 +84,6 @@ public final class HandshakeHandler {
     }
 
     private void send(UUID uuid, Packet packet) {
-        platform.send(uuid, PacketCodec.encode(null, packet, ProtocolVersion.of(NoRiskServerApi.PROTOCOL_VERSION)));
+        platform.send(uuid, PacketCodec.encode(null, packet, ProtocolVersion.of(UltrisApi.PROTOCOL_VERSION)));
     }
 }

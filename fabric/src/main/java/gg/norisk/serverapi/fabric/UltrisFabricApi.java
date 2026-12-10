@@ -1,6 +1,6 @@
 package gg.norisk.serverapi.fabric;
 
-import gg.norisk.serverapi.fabric.internal.NoRiskFabricApiImpl;
+import gg.norisk.serverapi.fabric.internal.UltrisFabricApiImpl;
 import gg.norisk.serverapi.packet.Packet;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -9,10 +9,10 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BiConsumer;
 
-public interface NoRiskFabricApi {
+public interface UltrisFabricApi {
 
-    static NoRiskFabricApi get() {
-        return NoRiskFabricApiImpl.get();
+    static UltrisFabricApi get() {
+        return UltrisFabricApiImpl.get();
     }
 
     CompletableFuture<Optional<NrcFabricPlayer>> getNrc(ServerPlayer player);

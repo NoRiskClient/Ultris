@@ -2,17 +2,17 @@ package gg.norisk.serverapi.velocity;
 
 import com.velocitypowered.api.proxy.Player;
 import gg.norisk.serverapi.packet.Packet;
-import gg.norisk.serverapi.velocity.internal.NoRiskVelocityApiImpl;
+import gg.norisk.serverapi.velocity.internal.UltrisVelocityApiImpl;
 
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BiConsumer;
 
-public interface NoRiskVelocityApi {
+public interface UltrisVelocityApi {
 
-    static NoRiskVelocityApi get() {
-        return NoRiskVelocityApiImpl.get();
+    static UltrisVelocityApi get() {
+        return UltrisVelocityApiImpl.get();
     }
 
     CompletableFuture<Optional<NrcVelocityPlayer>> getNrc(Player player);

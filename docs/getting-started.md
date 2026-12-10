@@ -2,16 +2,16 @@
 
 ## 1. Install the adapter
 
-Drop the jar for your platform into `plugins/` or `mods/`. It registers the `nrc:server_api` channel, runs the handshake and exposes the API to other plugins.
+Drop the jar for your platform into `plugins/` or `mods/`. It registers the `ultris:nrc` channel, runs the handshake and exposes the API to other plugins.
 
 | Platform | Jar | Needs |
 |---|---|---|
-| Paper, Spigot, any Bukkit fork | `nrc-server-api-bukkit-<version>.jar` | Java 17+ |
-| Velocity 3.x | `nrc-server-api-velocity-<version>.jar` | Java 17+ |
-| BungeeCord, Waterfall | `nrc-server-api-bungeecord-<version>.jar` | Java 17+ |
-| Fabric 1.21+ | `nrc-server-api-fabric-<version>.jar` | Fabric API, Java 21 |
-| NeoForge 1.21.11+ | `nrc-server-api-neoforge-<version>.jar` | Java 21 |
-| Forge 1.21.10+ | `nrc-server-api-forge-<version>.jar` | Java 21 |
+| Paper, Spigot, any Bukkit fork | `Ultris_NRC-bukkit-<version>.jar` | Java 17+ |
+| Velocity 3.x | `Ultris_NRC-velocity-<version>.jar` | Java 17+ |
+| BungeeCord, Waterfall | `Ultris_NRC-bungeecord-<version>.jar` | Java 17+ |
+| Fabric 1.21+ | `Ultris_NRC-fabric-<version>.jar` | Fabric API, Java 21 |
+| NeoForge 1.21.11+ | `Ultris_NRC-neoforge-<version>.jar` | Java 21 |
+| Forge 1.21.10+ | `Ultris_NRC-forge-<version>.jar` | Java 21 |
 
 ## 2. Depend on the module for your platform
 
@@ -27,7 +27,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly("gg.norisk:nrc-server-api-bukkit:1.0.0")
+    compileOnly("gg.norisk:Ultris_NRC-bukkit:1.0.0")
 }
 ```
 
@@ -39,7 +39,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly 'gg.norisk:nrc-server-api-bukkit:1.0.0'
+    compileOnly 'gg.norisk:Ultris_NRC-bukkit:1.0.0'
 }
 ```
 
@@ -53,7 +53,7 @@ dependencies {
 
 <dependency>
     <groupId>gg.norisk</groupId>
-    <artifactId>nrc-server-api-bukkit</artifactId>
+    <artifactId>Ultris_NRC-bukkit</artifactId>
     <version>1.0.0</version>
     <scope>provided</scope>
 </dependency>
@@ -61,7 +61,7 @@ dependencies {
 
 <!-- tabs:end -->
 
-Artifact per platform: `nrc-server-api-bukkit`, `nrc-server-api-velocity`, `nrc-server-api-bungeecord`, `nrc-server-api-fabric`, `nrc-server-api-neoforge`, `nrc-server-api-forge`. Platform-neutral code depends on `nrc-server-api-core` only.
+Artifact per platform: `Ultris_NRC-bukkit`, `Ultris_NRC-velocity`, `Ultris_NRC-bungeecord`, `Ultris_NRC-fabric`, `Ultris_NRC-neoforge`, `Ultris_NRC-forge`. Platform-neutral code depends on `Ultris_NRC-core` only.
 
 ## 3. Declare the load order
 
@@ -76,7 +76,7 @@ main: com.example.MyPlugin
 api-version: "1.21"
 dependencies:
   server:
-    NoRiskClientServerAPI:
+    Ultris:
       load: BEFORE
       required: true
       join-classpath: true
@@ -89,32 +89,32 @@ name: MyPlugin
 version: "1.0.0"
 main: com.example.MyPlugin
 api-version: "1.13"
-depend: [ NoRiskClientServerAPI ]
+depend: [ Ultris ]
 ```
 
 #### **Velocity**
 
 ```java
-@Plugin(id = "myplugin", dependencies = { @Dependency(id = "nrc-server-api") })
+@Plugin(id = "myplugin", dependencies = { @Dependency(id = "ultris") })
 ```
 
 #### **bungee.yml**
 
 ```yaml
-depends: [ NoRiskClientServerAPI ]
+depends: [ Ultris ]
 ```
 
 #### **fabric.mod.json**
 
 ```json
-"depends": { "nrc-server-api": "*" }
+"depends": { "ultris": "*" }
 ```
 
 #### **neoforge.mods.toml / mods.toml**
 
 ```toml
 [[dependencies.mymod]]
-modId = "nrc_server_api"
+modId = "ultris"
 type = "required"
 versionRange = "[1.0,)"
 ordering = "AFTER"
@@ -125,10 +125,10 @@ side = "SERVER"
 
 ## 4. Use the platform API
 
-Each adapter exposes a `NoRisk<Platform>Api` whose players wrap the native player type. Bukkit shown, the others are in [Platform APIs](platform-apis.md).
+Each adapter exposes a `Ultris<Platform>Api` whose players wrap the native player type. Bukkit shown, the others are in [Platform APIs](platform-apis.md).
 
 ```java
-NoRiskBukkitApi api = NoRiskBukkitApi.get();
+UltrisBukkitApi api = UltrisBukkitApi.get();
 
 api.onJoin(nrc -> {
     Player player = nrc.player();
@@ -142,7 +142,7 @@ api.player(player).ifPresent(nrc ->
        .thenAccept(reply -> { if (!reply.canceled()) rename(reply.input()); }));
 ```
 
-Code shared between platforms uses [`NoRiskServerApi`](api.md) instead, which works with UUIDs.
+Code shared between platforms uses [`UltrisApi`](api.md) instead, which works with UUIDs.
 
 `get()` throws `IllegalStateException` when the adapter is missing or not enabled yet, so call it from `onEnable` or later, never from a static initializer.
 

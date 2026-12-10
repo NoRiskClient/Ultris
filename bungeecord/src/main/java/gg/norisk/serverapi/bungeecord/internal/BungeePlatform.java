@@ -1,6 +1,6 @@
 package gg.norisk.serverapi.bungeecord.internal;
 
-import gg.norisk.serverapi.NoRiskServerApi;
+import gg.norisk.serverapi.UltrisApi;
 import gg.norisk.serverapi.Platform;
 import lombok.RequiredArgsConstructor;
 import net.md_5.bungee.api.ProxyServer;
@@ -20,7 +20,7 @@ public final class BungeePlatform implements Platform {
         }
         ProxiedPlayer player = proxyServer.getPlayer(uuid);
         if (player != null) {
-            player.sendData(NoRiskServerApi.CHANNEL, data);
+            player.sendData(UltrisApi.CHANNEL, data);
         }
     }
 }

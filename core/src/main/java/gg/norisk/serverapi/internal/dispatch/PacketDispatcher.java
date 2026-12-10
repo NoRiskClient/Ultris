@@ -34,7 +34,7 @@ public final class PacketDispatcher {
         try {
             action.run();
         } catch (Throwable throwable) {
-            log.warn("NoRisk Server API handler threw: " + throwable.getMessage(), throwable);
+            log.warn("Ultris handler threw: " + throwable.getMessage(), throwable);
         }
     }
 }

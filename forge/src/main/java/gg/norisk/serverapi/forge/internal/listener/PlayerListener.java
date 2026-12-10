@@ -1,12 +1,12 @@
 package gg.norisk.serverapi.forge.internal.listener;
 
-import gg.norisk.serverapi.NoRiskServerApi;
-import gg.norisk.serverapi.forge.internal.RawPayload;
+import gg.norisk.serverapi.UltrisApi;
 import lombok.NonNull;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraftforge.network.Channel;
 
 import java.util.Map;
@@ -17,11 +17,11 @@ public final class PlayerListener {
 
     private static final int CHANNEL_WAIT_TICKS = 20 * 10;
 
-    private final NoRiskServerApi api;
-    private final Channel<RawPayload> channel;
+    private final UltrisApi api;
+    private final Channel<CustomPacketPayload> channel;
     private final Map<UUID, Integer> awaitingChannel = new ConcurrentHashMap<>();
 
-    public PlayerListener(@NonNull NoRiskServerApi api, @NonNull Channel<RawPayload> channel) {
+    public PlayerListener(@NonNull UltrisApi api, @NonNull Channel<CustomPacketPayload> channel) {
         this.api = api;
         this.channel = channel;
     }
@@ -43,7 +43,7 @@ public final class PlayerListener {
             return;
         }
         awaitingChannel.entrySet().removeIf(entry -> {
-            ServerPlayer player = event.getServer().getPlayerList().getPlayer(entry.getKey());
+            ServerPlayer player = event.server().getPlayerList().getPlayer(entry.getKey());
             if (player == null || entry.getValue() <= 0) {
                 return true;
             }

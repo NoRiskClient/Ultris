@@ -1,8 +1,8 @@
 package gg.norisk.serverapi.fabric.internal;
 
-import gg.norisk.serverapi.NoRiskServerApi;
+import gg.norisk.serverapi.UltrisApi;
 import gg.norisk.serverapi.NrcPlayer;
-import gg.norisk.serverapi.fabric.NoRiskFabricApi;
+import gg.norisk.serverapi.fabric.UltrisFabricApi;
 import gg.norisk.serverapi.fabric.NrcFabricPlayer;
 import gg.norisk.serverapi.packet.Packet;
 import lombok.NonNull;
@@ -15,28 +15,28 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.BiConsumer;
 import java.util.function.Supplier;
 
-public final class NoRiskFabricApiImpl implements NoRiskFabricApi {
+public final class UltrisFabricApiImpl implements UltrisFabricApi {
 
-    private static volatile NoRiskFabricApiImpl instance;
+    private static volatile UltrisFabricApiImpl instance;
 
-    private final NoRiskServerApi coreApi;
+    private final UltrisApi coreApi;
     private final Supplier<MinecraftServer> server;
 
-    public NoRiskFabricApiImpl(@NonNull NoRiskServerApi coreApi, @NonNull Supplier<MinecraftServer> server) {
+    public UltrisFabricApiImpl(@NonNull UltrisApi coreApi, @NonNull Supplier<MinecraftServer> server) {
         this.coreApi = coreApi;
         this.server = server;
     }
 
-    public static NoRiskFabricApiImpl create(NoRiskServerApi coreApi, Supplier<MinecraftServer> server) {
-        NoRiskFabricApiImpl api = new NoRiskFabricApiImpl(coreApi, server);
+    public static UltrisFabricApiImpl create(UltrisApi coreApi, Supplier<MinecraftServer> server) {
+        UltrisFabricApiImpl api = new UltrisFabricApiImpl(coreApi, server);
         instance = api;
         return api;
     }
 
-    public static NoRiskFabricApiImpl get() {
-        NoRiskFabricApiImpl current = instance;
+    public static UltrisFabricApiImpl get() {
+        UltrisFabricApiImpl current = instance;
         if (current == null) {
-            throw new IllegalStateException("NoRiskFabricApi not initialized, is the nrc-server-api Fabric mod loaded?");
+            throw new IllegalStateException("UltrisFabricApi not initialized, is the Ultris Fabric mod loaded?");
         }
         return current;
     }

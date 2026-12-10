@@ -1,6 +1,6 @@
 package gg.norisk.serverapi.bungeecord.internal.listener;
 
-import gg.norisk.serverapi.NoRiskServerApi;
+import gg.norisk.serverapi.UltrisApi;
 import lombok.NonNull;
 import net.md_5.bungee.api.connection.ProxiedPlayer;
 import net.md_5.bungee.api.event.PluginMessageEvent;
@@ -14,9 +14,9 @@ public final class PluginMessageListener implements Listener {
     private static final String REGISTER_CHANNEL_MODERN = "minecraft:register";
     private static final String REGISTER_CHANNEL_LEGACY = "REGISTER";
 
-    private final NoRiskServerApi api;
+    private final UltrisApi api;
 
-    public PluginMessageListener(@NonNull NoRiskServerApi api) {
+    public PluginMessageListener(@NonNull UltrisApi api) {
         this.api = api;
     }
 
@@ -36,7 +36,7 @@ public final class PluginMessageListener implements Listener {
             return;
         }
 
-        if (NoRiskServerApi.CHANNEL.equals(tag)) {
+        if (UltrisApi.CHANNEL.equals(tag)) {
             api.handleMessage(player.getUniqueId(), data);
             return;
         }
@@ -44,7 +44,7 @@ public final class PluginMessageListener implements Listener {
         if (REGISTER_CHANNEL_MODERN.equals(tag) || REGISTER_CHANNEL_LEGACY.equals(tag)) {
             String[] channels = new String(data, StandardCharsets.UTF_8).split("\0");
             for (String channel : channels) {
-                if (NoRiskServerApi.CHANNEL.equals(channel)) {
+                if (UltrisApi.CHANNEL.equals(channel)) {
                     api.handleChannelRegistered(player.getUniqueId());
                     break;
                 }

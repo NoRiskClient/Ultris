@@ -5,15 +5,15 @@ import com.velocitypowered.api.event.connection.PluginMessageEvent;
 import com.velocitypowered.api.event.player.PlayerChannelRegisterEvent;
 import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.messages.ChannelIdentifier;
-import gg.norisk.serverapi.NoRiskServerApi;
+import gg.norisk.serverapi.UltrisApi;
 import lombok.NonNull;
 
 public final class PluginMessageListener {
 
-    private final NoRiskServerApi api;
+    private final UltrisApi api;
     private final ChannelIdentifier channel;
 
-    public PluginMessageListener(@NonNull NoRiskServerApi api, @NonNull ChannelIdentifier channel) {
+    public PluginMessageListener(@NonNull UltrisApi api, @NonNull ChannelIdentifier channel) {
         this.api = api;
         this.channel = channel;
     }

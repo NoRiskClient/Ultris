@@ -12,6 +12,6 @@ plugins {
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
 }
 
-rootProject.name = "nrc-server-api"
+rootProject.name = "Ultris_NRC"
 
 include("core", "bukkit", "velocity", "bungeecord", "fabric", "neoforge", "forge", "example")

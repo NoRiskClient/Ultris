@@ -12,11 +12,11 @@ flowchart TD
     end
 
     subgraph devapi["Platform APIs"]
-        PAPI["NoRiskBukkitApi · NoRiskVelocityApi · NoRiskBungeeApi<br/>NoRiskFabricApi · NoRiskNeoForgeApi · NoRiskForgeApi"]
+        PAPI["UltrisBukkitApi · UltrisVelocityApi · UltrisBungeeApi<br/>UltrisFabricApi · UltrisNeoForgeApi · UltrisForgeApi"]
     end
 
-    subgraph core["nrc-server-api-core (Pure Java 17)"]
-        API[NoRiskServerApi Facade]
+    subgraph core["Ultris_NRC-core (Pure Java 17)"]
+        API[UltrisApi Facade]
         NP[NrcPlayer]
         CODEC["VersionedPacketCodec<br/>MessagePack"]
         REG[PacketRegistry]
@@ -50,7 +50,7 @@ flowchart TD
 
 ### Modular Core Architecture
 
-The core is structured into focused subsystem managers behind the `NoRiskServerApi` facade:
+The core is structured into focused subsystem managers behind the `UltrisApi` facade:
 - **`SessionManager`**: Manages active `NrcPlayer` instances and join/quit lifecycle listeners safely using thread-safe collections (`ConcurrentHashMap`, `CopyOnWriteArrayList`).
 - **`RequestTracker`**: Coordinates asynchronous request-response correlation IDs and timeouts.
 - **`PacketDispatcher`**: Dispatches canonical packet records to registered listeners with exception isolation.
@@ -94,14 +94,14 @@ The protocol itself is negotiated in the handshake through `PROTOCOL_VERSION` an
 ## Repository layout
 
 ```
-core/        NoRiskServerApi, NrcPlayer, Platform, internal/*, packet/*      pure Java
-bukkit/      NrcServerApiBukkit, NoRiskBukkitApi, NrcBukkitPlayer, internal/* shaded jar
-velocity/    NrcServerApiVelocity, NoRiskVelocityApi, NrcVelocityPlayer       shaded jar
-bungeecord/  NrcServerApiBungee, NoRiskBungeeApi, NrcBungeePlayer             shaded jar
-fabric/      NrcServerApiFabric, NoRiskFabricApi, NrcFabricPlayer             remapped, shaded, 1.21+
-neoforge/    NrcServerApiNeoForge, NoRiskNeoForgeApi, NrcNeoForgePlayer       shaded, 1.21.11+
-forge/       NrcServerApiForge, NoRiskForgeApi, NrcForgePlayer                shaded, 1.21.10+
-example/     NrcExamplePlugin, Paper plugin with /nrcapi                      thin jar
+core/        UltrisApi, NrcPlayer, Platform, internal/*, packet/*      pure Java
+bukkit/      UltrisBukkit, UltrisBukkitApi, NrcBukkitPlayer, internal/* shaded jar
+velocity/    UltrisVelocity, UltrisVelocityApi, NrcVelocityPlayer       shaded jar
+bungeecord/  UltrisBungee, UltrisBungeeApi, NrcBungeePlayer             shaded jar
+fabric/      UltrisFabric, UltrisFabricApi, NrcFabricPlayer             remapped, shaded, 1.21+
+neoforge/    UltrisNeoForge, UltrisNeoForgeApi, NrcNeoForgePlayer       shaded, 1.21.11+
+forge/       UltrisForge, UltrisForgeApi, NrcForgePlayer                shaded, 1.21.10+
+example/     UltrisExamplePlugin, Paper plugin with /nrcapi                      thin jar
 docs/        this site (docsify, plain .md)  + llms.txt
 gradle/libs.versions.toml   every dependency version in one place
 ```
@@ -113,4 +113,4 @@ gradle/libs.versions.toml   every dependency version in one place
 ./gradlew publish            # to maven.norisk.gg, needs NORISK_NEXUS_USERNAME / _PASSWORD
 ```
 
-Jars land in `<module>/build/libs/nrc-server-api-<module>-<v>.jar`. The `-thin` and `-dev-all` variants are intermediate outputs, ship the plain one.
+Jars land in `<module>/build/libs/Ultris_NRC-<module>-<v>.jar`. The `-thin` and `-dev-all` variants are intermediate outputs, ship the plain one.

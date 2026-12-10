@@ -1,6 +1,6 @@
 package gg.norisk.serverapi.bukkit.internal;
 
-import gg.norisk.serverapi.NoRiskServerApi;
+import gg.norisk.serverapi.UltrisApi;
 import gg.norisk.serverapi.Platform;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.entity.Player;
@@ -20,7 +20,7 @@ public final class BukkitPlatform implements Platform {
         }
         Player player = plugin.getServer().getPlayer(uuid);
         if (player != null) {
-            player.sendPluginMessage(plugin, NoRiskServerApi.CHANNEL, data);
+            player.sendPluginMessage(plugin, UltrisApi.CHANNEL, data);
         }
     }
 }

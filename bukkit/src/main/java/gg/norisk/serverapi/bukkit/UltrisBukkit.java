@@ -1,8 +1,8 @@
 package gg.norisk.serverapi.bukkit;
 
-import gg.norisk.serverapi.NoRiskServerApi;
+import gg.norisk.serverapi.UltrisApi;
 import gg.norisk.serverapi.bukkit.internal.BukkitPlatform;
-import gg.norisk.serverapi.bukkit.internal.NoRiskBukkitApiImpl;
+import gg.norisk.serverapi.bukkit.internal.UltrisBukkitApiImpl;
 import gg.norisk.serverapi.bukkit.internal.listener.IncomingMessageListener;
 import gg.norisk.serverapi.bukkit.internal.listener.PlayerListener;
 import lombok.Getter;
@@ -13,19 +13,19 @@ import org.bukkit.plugin.messaging.Messenger;
 
 @Getter
 @Accessors(fluent = true)
-public final class NrcServerApiBukkit extends JavaPlugin {
+public final class UltrisBukkit extends JavaPlugin {
 
-    private NoRiskServerApi coreApi;
-    private NoRiskBukkitApi api;
+    private UltrisApi coreApi;
+    private UltrisBukkitApi api;
 
     @Override
     public void onEnable() {
-        coreApi = NoRiskServerApi.create(new BukkitPlatform(this));
-        api = NoRiskBukkitApiImpl.create(coreApi);
+        coreApi = UltrisApi.create(new BukkitPlatform(this));
+        api = UltrisBukkitApiImpl.create(coreApi);
 
         Messenger messenger = getServer().getMessenger();
-        messenger.registerOutgoingPluginChannel(this, NoRiskServerApi.CHANNEL);
-        messenger.registerIncomingPluginChannel(this, NoRiskServerApi.CHANNEL, new IncomingMessageListener(coreApi));
+        messenger.registerOutgoingPluginChannel(this, UltrisApi.CHANNEL);
+        messenger.registerIncomingPluginChannel(this, UltrisApi.CHANNEL, new IncomingMessageListener(coreApi));
         getServer().getPluginManager().registerEvents(new PlayerListener(coreApi), this);
     }
 

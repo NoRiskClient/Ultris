@@ -1,6 +1,6 @@
 package gg.norisk.serverapi.bukkit.internal.listener;
 
-import gg.norisk.serverapi.NoRiskServerApi;
+import gg.norisk.serverapi.UltrisApi;
 import lombok.NonNull;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.messaging.PluginMessageListener;
@@ -8,15 +8,15 @@ import org.jetbrains.annotations.NotNull;
 
 public final class IncomingMessageListener implements PluginMessageListener {
 
-    private final NoRiskServerApi api;
+    private final UltrisApi api;
 
-    public IncomingMessageListener(@NonNull NoRiskServerApi api) {
+    public IncomingMessageListener(@NonNull UltrisApi api) {
         this.api = api;
     }
 
     @Override
     public void onPluginMessageReceived(@NotNull String channel, @NotNull Player player, byte @NotNull [] message) {
-        if (NoRiskServerApi.CHANNEL.equals(channel)) {
+        if (UltrisApi.CHANNEL.equals(channel)) {
             api.handleMessage(player.getUniqueId(), message);
         }
     }

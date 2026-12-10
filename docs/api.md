@@ -6,24 +6,24 @@ Everything in this page lives in `gg.norisk.serverapi` and works the same on eve
 
 | You are writing | Use | Player type |
 |---|---|---|
-| A Paper / Spigot plugin | `NoRiskBukkitApi` | `NrcBukkitPlayer` wrapping `org.bukkit.entity.Player` |
-| A Velocity plugin | `NoRiskVelocityApi` | `NrcVelocityPlayer` wrapping `com.velocitypowered.api.proxy.Player` |
-| A BungeeCord plugin | `NoRiskBungeeApi` | `NrcBungeePlayer` wrapping `ProxiedPlayer` |
-| A Fabric mod | `NoRiskFabricApi` | `NrcFabricPlayer` wrapping `ServerPlayer` |
-| A NeoForge mod | `NoRiskNeoForgeApi` | `NrcNeoForgePlayer` wrapping `ServerPlayer` |
-| A Forge mod | `NoRiskForgeApi` | `NrcForgePlayer` wrapping `ServerPlayer` |
-| Shared code across platforms, tests, tooling | `NoRiskServerApi` | `NrcPlayer`, UUID based |
+| A Paper / Spigot plugin | `UltrisBukkitApi` | `NrcBukkitPlayer` wrapping `org.bukkit.entity.Player` |
+| A Velocity plugin | `UltrisVelocityApi` | `NrcVelocityPlayer` wrapping `com.velocitypowered.api.proxy.Player` |
+| A BungeeCord plugin | `UltrisBungeeApi` | `NrcBungeePlayer` wrapping `ProxiedPlayer` |
+| A Fabric mod | `UltrisFabricApi` | `NrcFabricPlayer` wrapping `ServerPlayer` |
+| A NeoForge mod | `UltrisNeoForgeApi` | `NrcNeoForgePlayer` wrapping `ServerPlayer` |
+| A Forge mod | `UltrisForgeApi` | `NrcForgePlayer` wrapping `ServerPlayer` |
+| Shared code across platforms, tests, tooling | `UltrisApi` | `NrcPlayer`, UUID based |
 
-Both layers see the same sessions. A player found through `NoRiskBukkitApi` is the same session `NoRiskServerApi.get().getNrc(uuid)` returns.
+Both layers see the same sessions. A player found through `UltrisBukkitApi` is the same session `UltrisApi.get().getNrc(uuid)` returns.
 
-## `NoRiskServerApi`
+## `UltrisApi`
 
 The core engine. One instance per server process, created by the platform adapter.
 
 | Method | Description |
 |---|---|
-| `static NoRiskServerApi get()` | The running instance. Throws `IllegalStateException` when no platform adapter is loaded. |
-| `static NoRiskServerApi create(Platform)` | Creates the engine. Called once by the platform adapter, never by plugins. |
+| `static UltrisApi get()` | The running instance. Throws `IllegalStateException` when no platform adapter is loaded. |
+| `static UltrisApi create(Platform)` | Creates the engine. Called once by the platform adapter, never by plugins. |
 | `CompletableFuture<Optional<NrcPlayer>> getNrc(UUID)` | Session lookup by id (completes within 10 s). |
 | `CompletableFuture<Boolean> isNrc(UUID)` | Whether that player has an accepted session (completes within 10 s). |
 | `<T extends Packet> void on(Class<T>, BiConsumer<NrcPlayer, T>)` | Handle incoming packets of one type. Not called for replies that matched a pending request. |
@@ -36,7 +36,7 @@ Called by platform adapters only. Plugins never call these.
 
 | Method | When |
 |---|---|
-| `handleChannelRegistered(UUID)` | The client registered `nrc:server_api`, the server sends `handshake`. |
+| `handleChannelRegistered(UUID)` | The client registered `ultris:nrc`, the server sends `handshake`. |
 | `handleMessage(UUID, byte[])` | Raw plugin message arrived on the channel. |
 | `handleQuit(UUID)` | Player disconnected. |
 
@@ -44,7 +44,7 @@ Called by platform adapters only. Plugins never call these.
 
 | Constant | Value |
 |---|---|
-| `CHANNEL` | `nrc:server_api` |
+| `CHANNEL` | `ultris:nrc` |
 | `PROTOCOL_VERSION` | `1` |
 | `SUPPORTED_PROTOCOL_VERSIONS` | `[1]` |
 | `API_VERSION` | `1.0.0` |
@@ -59,6 +59,7 @@ One accepted session.
 | `UUID uuid()` | Player id. |
 | `HandshakeResponsePacket handshake()` | Client version, Minecraft version, mod loader. |
 | `int protocolVersion()` | Protocol negotiated for this session. |
+| `List<InstalledMod> mods()` | Latest `installed_mods` list, empty until the client sent one. |
 | `void send(Packet)` | Fire and forget. |
 | `<R extends Packet> CompletableFuture<R> request(Packet, Class<R>)` | Sends with a request id and completes with the reply. Fails with `TimeoutException` after 30 s, or `IllegalStateException` when the reply has another type. |
 
@@ -108,7 +109,7 @@ On proxies, hop to the scheduler before touching player or server state.
 ## Example with the core API
 
 ```java
-NoRiskServerApi api = NoRiskServerApi.get();
+UltrisApi api = UltrisApi.get();
 
 api.getNrc(uuid).thenAccept(opt -> opt.ifPresent(player -> {
     HandshakeResponsePacket meta = player.handshake();

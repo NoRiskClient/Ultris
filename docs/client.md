@@ -2,12 +2,14 @@
 
 Checklist for the client side (NoRisk Client or any mod that wants to speak the protocol). The reference implementation lives in the NoRisk Client repository under `compat/src/main/kotlin/gg/norisk/compat/serverapi` (protocol, MessagePack codec, handshake, transport per Minecraft version) with the feature handlers in `client/src/main/kotlin/gg/norisk/client/v2/serverapi`.
 
-1. **Register the channel** `nrc:server_api` via `minecraft:register` (`REGISTER` on 1.12 and older) right after login. Nothing happens until you do.
+1. **Register the channel** `ultris:nrc` via `minecraft:register` (`REGISTER` on 1.12 and older) right after login. Nothing happens until you do.
 2. **Wait for `handshake`.** Read `supportedProtocolVersions`. Pick the highest one you implement.
 3. **Reply with `handshake_response`.** `protocolVersion` = the one you picked, plus `clientVersion`, `minecraftVersion`, `loader`. If you implement none of the listed versions, stay silent or reply anyway and show the `outdated_protocol` message the server sends back.
 4. **Handle `outdated_protocol`.** Show `message` to the player, stop processing the channel for this session.
 5. **Handle packets.** Decode the envelope, switch on `type`, ignore unknown types and unknown keys.
 6. **Answer requests.** If the envelope `id` is non-nil, send your reply with the **same** `id`. For `inputbar` the reply is `inputbar_response`. For anything without a dedicated answer send `ack`.
+7. **Send `installed_mods`** right after `handshake_response` and whenever the loaded mod list changes.
+8. **Render `screen`** as a native screen, send `screen_action` on button clicks and on close, close it on `screen_close`.
 
 ## Kotlin sketch (kotlinx-serialization + msgpack)
 

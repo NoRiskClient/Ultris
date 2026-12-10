@@ -1,29 +1,29 @@
 package gg.norisk.serverapi.forge;
 
-import gg.norisk.serverapi.NoRiskServerApi;
+import gg.norisk.serverapi.UltrisApi;
 import gg.norisk.serverapi.forge.internal.ForgeChannel;
 import gg.norisk.serverapi.forge.internal.ForgePlatform;
-import gg.norisk.serverapi.forge.internal.NoRiskForgeApiImpl;
-import gg.norisk.serverapi.forge.internal.RawPayload;
+import gg.norisk.serverapi.forge.internal.UltrisForgeApiImpl;
 import gg.norisk.serverapi.forge.internal.listener.PlayerListener;
 import lombok.Getter;
 import lombok.experimental.Accessors;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraftforge.network.Channel;
 
-@Mod("nrc_server_api")
+@Mod("ultris")
 @Getter
 @Accessors(fluent = true)
-public final class NrcServerApiForge {
+public final class UltrisForge {
 
-    private final NoRiskServerApi coreApi;
-    private final NoRiskForgeApi api;
+    private final UltrisApi coreApi;
+    private final UltrisForgeApi api;
 
-    public NrcServerApiForge() {
-        Channel<RawPayload> channel = ForgeChannel.create(this::coreApi);
-        coreApi = NoRiskServerApi.create(new ForgePlatform(channel));
-        api = NoRiskForgeApiImpl.create(coreApi);
+    public UltrisForge() {
+        Channel<CustomPacketPayload> channel = ForgeChannel.create(this::coreApi);
+        coreApi = UltrisApi.create(new ForgePlatform(channel));
+        api = UltrisForgeApiImpl.create(coreApi);
         MinecraftForge.EVENT_BUS.register(new PlayerListener(coreApi, channel));
     }
 }

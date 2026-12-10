@@ -1,6 +1,6 @@
 package gg.norisk.serverapi.bungeecord.internal.listener;
 
-import gg.norisk.serverapi.NoRiskServerApi;
+import gg.norisk.serverapi.UltrisApi;
 import lombok.NonNull;
 import net.md_5.bungee.api.connection.ProxiedPlayer;
 import net.md_5.bungee.api.event.PlayerDisconnectEvent;
@@ -9,9 +9,9 @@ import net.md_5.bungee.event.EventHandler;
 
 public final class DisconnectListener implements Listener {
 
-    private final NoRiskServerApi api;
+    private final UltrisApi api;
 
-    public DisconnectListener(@NonNull NoRiskServerApi api) {
+    public DisconnectListener(@NonNull UltrisApi api) {
         this.api = api;
     }
 

@@ -1,6 +1,6 @@
 package gg.norisk.serverapi.neoforge.internal.listener;
 
-import gg.norisk.serverapi.NoRiskServerApi;
+import gg.norisk.serverapi.UltrisApi;
 import gg.norisk.serverapi.neoforge.internal.RawPayload;
 import lombok.NonNull;
 import net.minecraft.server.level.ServerPlayer;
@@ -17,10 +17,10 @@ public final class PlayerListener {
 
     private static final int CHANNEL_WAIT_TICKS = 20 * 10;
 
-    private final NoRiskServerApi api;
+    private final UltrisApi api;
     private final Map<UUID, Integer> awaitingChannel = new ConcurrentHashMap<>();
 
-    public PlayerListener(@NonNull NoRiskServerApi api) {
+    public PlayerListener(@NonNull UltrisApi api) {
         this.api = api;
     }
 

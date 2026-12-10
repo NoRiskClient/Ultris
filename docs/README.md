@@ -1,14 +1,14 @@
 <div class="masthead">
   <img src="assets/logo.png" alt="NoRisk Client">
   <div>
-    <p class="eyebrow">nrc-server-api</p>
+    <p class="eyebrow">ultris</p>
     <h1>NoRisk Client Server API</h1>
     <p class="tagline">Talk to NoRisk Client players from your Minecraft server. One core library, one adapter per platform, one binary protocol.</p>
   </div>
 </div>
 
 <dl class="spec">
-  <div><dt>channel</dt><dd>nrc:server_api</dd></div>
+  <div><dt>channel</dt><dd>ultris:nrc</dd></div>
   <div><dt>protocol</dt><dd>1</dd></div>
   <div><dt>api version</dt><dd>1.0.0 <small>protocol.major.minor</small></dd></div>
   <div><dt>wire format</dt><dd><a href="https://msgpack.org">MessagePack</a></dd></div>
@@ -21,24 +21,24 @@
 - **Handshake**: server announces its protocol, client replies with its metadata, server accepts or rejects with a readable warning.
 - **Packets**: toasts, action-wheel entries, gamemode override, module deactivation, input prompts with typed responses.
 - **Request / response**: `player.request(new InputbarPacket(...), InputbarResponsePacket.class)` returns a `CompletableFuture`.
-- **Platform APIs**: `NoRiskBukkitApi`, `NoRiskVelocityApi`, `NoRiskBungeeApi`, `NoRiskFabricApi`, `NoRiskNeoForgeApi` and `NoRiskForgeApi` speak the native player type of each platform. `NoRiskServerApi` underneath is shared and UUID based.
+- **Platform APIs**: `UltrisBukkitApi`, `UltrisVelocityApi`, `UltrisBungeeApi`, `UltrisFabricApi`, `UltrisNeoForgeApi` and `UltrisForgeApi` speak the native player type of each platform. `UltrisApi` underneath is shared and UUID based.
 
 ## Modules
 
 | Artifact | Runs on | Notes |
 |---|---|---|
-| `nrc-server-api-core` | anywhere | Pure Java, no server dependency. `NoRiskServerApi`, packets, codec. |
-| `nrc-server-api-bukkit` | Paper, Spigot, Purpur, Folia… | `NoRiskBukkitApi`, one jar for every Bukkit fork. |
-| `nrc-server-api-velocity` | Velocity 3.x | `NoRiskVelocityApi` |
-| `nrc-server-api-bungeecord` | BungeeCord, Waterfall | `NoRiskBungeeApi` |
-| `nrc-server-api-fabric` | Fabric 1.21+ | `NoRiskFabricApi`, one jar for all versions, dedicated server only. |
-| `nrc-server-api-neoforge` | NeoForge 1.21.11+ | `NoRiskNeoForgeApi`, dedicated server only. |
-| `nrc-server-api-forge` | Forge 1.21.10+ | `NoRiskForgeApi`, dedicated server only. |
+| `Ultris_NRC-core` | anywhere | Pure Java, no server dependency. `UltrisApi`, packets, codec. |
+| `Ultris_NRC-bukkit` | Paper, Spigot, Purpur, Folia… | `UltrisBukkitApi`, one jar for every Bukkit fork. |
+| `Ultris_NRC-velocity` | Velocity 3.x | `UltrisVelocityApi` |
+| `Ultris_NRC-bungeecord` | BungeeCord, Waterfall | `UltrisBungeeApi` |
+| `Ultris_NRC-fabric` | Fabric 1.21+ | `UltrisFabricApi`, one jar for all versions, dedicated server only. |
+| `Ultris_NRC-neoforge` | NeoForge 1.21.11+ | `UltrisNeoForgeApi`, dedicated server only. |
+| `Ultris_NRC-forge` | Forge 1.21.10+ | `UltrisForgeApi`, dedicated server only. |
 
 ## Sixty second example
 
 ```java
-NoRiskBukkitApi api = NoRiskBukkitApi.get();
+UltrisBukkitApi api = UltrisBukkitApi.get();
 
 api.on(InputbarResponsePacket.class, (nrc, response) -> {
     if (!response.canceled()) getLogger().info(nrc.player().getName() + " typed " + response.input());

@@ -1,6 +1,6 @@
 package gg.norisk.serverapi.neoforge;
 
-import gg.norisk.serverapi.neoforge.internal.NoRiskNeoForgeApiImpl;
+import gg.norisk.serverapi.neoforge.internal.UltrisNeoForgeApiImpl;
 import gg.norisk.serverapi.packet.Packet;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -9,10 +9,10 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BiConsumer;
 
-public interface NoRiskNeoForgeApi {
+public interface UltrisNeoForgeApi {
 
-    static NoRiskNeoForgeApi get() {
-        return NoRiskNeoForgeApiImpl.get();
+    static UltrisNeoForgeApi get() {
+        return UltrisNeoForgeApiImpl.get();
     }
 
     CompletableFuture<Optional<NrcNeoForgePlayer>> getNrc(ServerPlayer player);

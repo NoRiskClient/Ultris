@@ -1,6 +1,6 @@
 package gg.norisk.serverapi.bukkit;
 
-import gg.norisk.serverapi.bukkit.internal.NoRiskBukkitApiImpl;
+import gg.norisk.serverapi.bukkit.internal.UltrisBukkitApiImpl;
 import gg.norisk.serverapi.packet.Packet;
 import org.bukkit.entity.Player;
 
@@ -9,10 +9,10 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BiConsumer;
 
-public interface NoRiskBukkitApi {
+public interface UltrisBukkitApi {
 
-    static NoRiskBukkitApi get() {
-        return NoRiskBukkitApiImpl.get();
+    static UltrisBukkitApi get() {
+        return UltrisBukkitApiImpl.get();
     }
 
     CompletableFuture<Optional<NrcBukkitPlayer>> getNrc(Player player);

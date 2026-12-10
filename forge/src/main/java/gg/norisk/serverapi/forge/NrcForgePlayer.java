@@ -3,6 +3,7 @@ package gg.norisk.serverapi.forge;
 import gg.norisk.serverapi.NrcPlayer;
 import gg.norisk.serverapi.packet.Packet;
 import gg.norisk.serverapi.packet.c2s.HandshakeResponsePacket;
+import gg.norisk.serverapi.packet.model.InstalledMod;
 import lombok.Getter;
 import lombok.NonNull;
 import lombok.experimental.Accessors;
@@ -10,6 +11,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.server.ServerLifecycleHooks;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -35,6 +37,10 @@ public final class NrcForgePlayer {
 
     public HandshakeResponsePacket handshake() {
         return handle.handshake();
+    }
+
+    public List<InstalledMod> mods() {
+        return handle.mods();
     }
 
     public int protocolVersion() {

@@ -21,6 +21,7 @@ public final class PacketCodec {
 
     private static final ObjectMapper MAPPER = new ObjectMapper(new MessagePackFactory())
             .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false)
+            .configure(DeserializationFeature.READ_UNKNOWN_ENUM_VALUES_AS_NULL, true)
             .registerModule(new SimpleModule()
                     .addSerializer(Color.class, new ColorSerializer())
                     .addDeserializer(Color.class, new ColorDeserializer()));

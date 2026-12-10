@@ -1,6 +1,6 @@
 package gg.norisk.serverapi.fabric.internal.listener;
 
-import gg.norisk.serverapi.NoRiskServerApi;
+import gg.norisk.serverapi.UltrisApi;
 import gg.norisk.serverapi.fabric.internal.FabricPlatform;
 import gg.norisk.serverapi.fabric.internal.RawPayload;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -13,7 +13,7 @@ public final class FabricListeners {
     private FabricListeners() {
     }
 
-    public static void register(NoRiskServerApi api, FabricPlatform platform) {
+    public static void register(UltrisApi api, FabricPlatform platform) {
         ServerLifecycleEvents.SERVER_STARTING.register(platform::server);
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> platform.server(null));
         S2CPlayChannelEvents.REGISTER.register((handler, sender, server, channels) -> {

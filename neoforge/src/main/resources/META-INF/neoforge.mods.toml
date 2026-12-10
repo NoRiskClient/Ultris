@@ -1,23 +1,23 @@
 modLoader = "javafml"
 loaderVersion = "[1,)"
 license = "GPL-3.0"
-issueTrackerURL = "https://github.com/NoRiskClient/nrc-serverapi/issues"
+issueTrackerURL = "https://github.com/NoRiskClient/Ultris/issues"
 
 [[mods]]
-modId = "nrc_server_api"
+modId = "ultris"
 version = "${version}"
-displayName = "NoRiskClient Server API"
+displayName = "Ultris"
 authors = "S42yt, MrKavatch, NoRiskClient"
 description = "API to interact with the NoRisk Client."
 
-[[dependencies.nrc_server_api]]
+[[dependencies.ultris]]
 modId = "neoforge"
 type = "required"
 versionRange = "[21.11,)"
 ordering = "NONE"
 side = "SERVER"
 
-[[dependencies.nrc_server_api]]
+[[dependencies.ultris]]
 modId = "minecraft"
 type = "required"
 versionRange = "[1.21.11,)"

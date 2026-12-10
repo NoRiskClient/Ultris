@@ -1,12 +1,13 @@
 package gg.norisk.serverapi.internal;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BiConsumer;
 
-import gg.norisk.serverapi.NoRiskServerApi;
+import gg.norisk.serverapi.UltrisApi;
 import gg.norisk.serverapi.NrcPlayer;
 import gg.norisk.serverapi.Platform;
 import gg.norisk.serverapi.internal.dispatch.PacketDispatcher;
@@ -16,12 +17,14 @@ import gg.norisk.serverapi.internal.session.SessionManager;
 import gg.norisk.serverapi.packet.Packet;
 import gg.norisk.serverapi.packet.PacketCodec;
 import gg.norisk.serverapi.packet.c2s.HandshakeResponsePacket;
+import gg.norisk.serverapi.packet.c2s.InstalledModsPacket;
+import gg.norisk.serverapi.packet.model.InstalledMod;
 import gg.norisk.serverapi.packet.protocol.ProtocolVersion;
 import lombok.extern.log4j.Log4j2;
 
 @Log4j2
-public final class NoRiskServerApiImpl implements NoRiskServerApi {
-    private static volatile NoRiskServerApiImpl instance;
+public final class UltrisApiImpl implements UltrisApi {
+    private static volatile UltrisApiImpl instance;
 
     private final Platform platform;
     private final SessionManager sessions;
@@ -29,24 +32,24 @@ public final class NoRiskServerApiImpl implements NoRiskServerApi {
     private final PacketDispatcher dispatcher;
     private final HandshakeHandler handshake;
 
-    private NoRiskServerApiImpl(Platform platform) {
+    private UltrisApiImpl(Platform platform) {
         this.platform = platform;
         this.sessions = new SessionManager();
-        this.requests = new RequestTracker(NoRiskServerApi.REQUEST_TIMEOUT_SECONDS);
+        this.requests = new RequestTracker(UltrisApi.REQUEST_TIMEOUT_SECONDS);
         this.dispatcher = new PacketDispatcher();
         this.handshake = new HandshakeHandler(platform, sessions);
     }
 
-    public static NoRiskServerApiImpl create(Platform platform) {
-        NoRiskServerApiImpl api = new NoRiskServerApiImpl(platform);
+    public static UltrisApiImpl create(Platform platform) {
+        UltrisApiImpl api = new UltrisApiImpl(platform);
         instance = api;
         return api;
     }
 
-    public static NoRiskServerApiImpl get() {
-        NoRiskServerApiImpl api = instance;
+    public static UltrisApiImpl get() {
+        UltrisApiImpl api = instance;
         if (api == null) {
-            throw new IllegalStateException("NoRiskServerApi not initialized, is the nrc-server-api platform plugin installed?");
+            throw new IllegalStateException("UltrisApi not initialized, is the Ultris platform plugin installed?");
         }
         return api;
     }
@@ -87,6 +90,9 @@ public final class NoRiskServerApiImpl implements NoRiskServerApi {
             if (optionalPlayer.isEmpty()) {
                 return;
             }
+            if (envelope.data() instanceof InstalledModsPacket installed) {
+                sessions.mods(uuid, installed.mods());
+            }
             if (envelope.id() != null && requests.complete(envelope.id(), envelope.data())) {
                 return;
             }
@@ -105,6 +111,10 @@ public final class NoRiskServerApiImpl implements NoRiskServerApi {
     public void handleQuit(UUID uuid) {
         sessions.remove(uuid);
         handshake.abort(uuid);
+    }
+
+    public List<InstalledMod> mods(UUID uuid) {
+        return sessions.mods(uuid);
     }
 
     public void send(UUID uuid, String requestId, Packet packet, ProtocolVersion version) {

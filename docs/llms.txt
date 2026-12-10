@@ -1,16 +1,16 @@
 # NoRisk Client Server API
 
-> Loader- and version-independent Java library that lets Minecraft servers (Paper, Spigot, Velocity, BungeeCord, Fabric, NeoForge, Forge) talk to NoRisk Client players over the plugin-message channel `nrc:server_api` using MessagePack-encoded packets. Protocol version 1, API version 1.0.0.
+> Loader- and version-independent Java library that lets Minecraft servers (Paper, Spigot, Velocity, BungeeCord, Fabric, NeoForge, Forge) talk to NoRisk Client players over the plugin-message channel `ultris:nrc` using MessagePack-encoded packets. Protocol version 1, API version 1.0.0.
 
 Key facts:
-- Core module `gg.norisk:nrc-server-api-core` is pure Java 17, no Minecraft dependency. `NoRiskServerApi` is the UUID-based engine; platform adapters implement the single-method `Platform` SPI (`send(UUID, byte[])`) and forward three hooks (`handleChannelRegistered`, `handleMessage`, `handleQuit`).
-- Every adapter ships a platform API with native player types, all with the same shape: `NoRiskBukkitApi`/`NrcBukkitPlayer` (org.bukkit Player), `NoRiskVelocityApi`/`NrcVelocityPlayer` (Velocity Player, `player()` returns Optional), `NoRiskBungeeApi`/`NrcBungeePlayer` (ProxiedPlayer), `NoRiskFabricApi`/`NrcFabricPlayer`, `NoRiskNeoForgeApi`/`NrcNeoForgePlayer`, `NoRiskForgeApi`/`NrcForgePlayer` (ServerPlayer). Methods: `static get()`, `getNrc(native|UUID)`, `isNrc(native|UUID)`, `on(Class, BiConsumer)`. Wrappers: `player()`, `handle()`, `uuid()`, `handshake()`, `protocolVersion()`, `send(Packet)`, `request(Packet, Class<R>) → CompletableFuture<R>`.
-- Adapter layout: `NrcServerApi<Platform>` entry point, `NoRisk<Platform>Api` facade, `Nrc<Platform>Player` wrapper, `internal/<Platform>Platform`, `internal/NoRisk<Platform>ApiImpl`, `internal/listener/*`. `internal` is not API.
+- Core module `gg.norisk:Ultris_NRC-core` is pure Java 17, no Minecraft dependency. `UltrisApi` is the UUID-based engine; platform adapters implement the single-method `Platform` SPI (`send(UUID, byte[])`) and forward three hooks (`handleChannelRegistered`, `handleMessage`, `handleQuit`).
+- Every adapter ships a platform API with native player types, all with the same shape: `UltrisBukkitApi`/`NrcBukkitPlayer` (org.bukkit Player), `UltrisVelocityApi`/`NrcVelocityPlayer` (Velocity Player, `player()` returns Optional), `UltrisBungeeApi`/`NrcBungeePlayer` (ProxiedPlayer), `UltrisFabricApi`/`NrcFabricPlayer`, `UltrisNeoForgeApi`/`NrcNeoForgePlayer`, `UltrisForgeApi`/`NrcForgePlayer` (ServerPlayer). Methods: `static get()`, `getNrc(native|UUID)`, `isNrc(native|UUID)`, `on(Class, BiConsumer)`. Wrappers: `player()`, `handle()`, `uuid()`, `handshake()`, `protocolVersion()`, `mods()`, `send(Packet)`, `request(Packet, Class<R>) → CompletableFuture<R>`.
+- Adapter layout: `Ultris<Platform>` entry point, `Ultris<Platform>Api` facade, `Nrc<Platform>Player` wrapper, `internal/<Platform>Platform`, `internal/Ultris<Platform>ApiImpl`, `internal/listener/*`. `internal` is not API.
 - Handshake: client registers channel → server sends `handshake` {protocolVersion, supportedProtocolVersions, apiVersion} → client sends `handshake_response` {protocolVersion, clientVersion, minecraftVersion, loader} → server accepts (NrcPlayer created, onJoin fires) or logs a warning and ignores the session.
 - Envelope: one MessagePack map `{type: str, id: str|nil, data: map}`. `id` non-nil means request; reply with same `id`. Requests time out after 30 s.
-- Packets (type → Java record, all annotated `@NrcPacket`, id derived from class name): handshake→HandshakePacket, handshake_response→HandshakeResponsePacket, ack→AckPacket, toast→ToastPacket(header, content, playerHead, progressBar, playerUUID, toastType), gamemode→GamemodePacket, module_deactivate→ModuleDeactivatePacket(List<Module> modules), module_activate→ModuleActivatePacket(List<Module> modules), wheel→WheelPacket, inputbar→InputbarPacket, inputbar_response→InputbarResponsePacket, marker→MarkerPacket(Coordinates coordinates, Dimension dimension, java.awt.Color color), npc_cosmetics→NpcCosmeticsPacket(UUID npc, List<UUID> cosmetics), npc_emote→NpcEmotePacket(UUID npc, String emote, boolean playing). `Color` serializes as `{r,g,b}`, `Coordinates` as `{x,y,z}`.
+- Packets (type → Java record, all annotated `@NrcPacket`, id derived from class name): handshake→HandshakePacket, handshake_response→HandshakeResponsePacket, ack→AckPacket, toast→ToastPacket(header, content, playerHead, progressBar, playerUUID, toastType), gamemode→GamemodePacket, module_deactivate→ModuleDeactivatePacket(List<Module> modules), module_activate→ModuleActivatePacket(List<Module> modules), wheel→WheelPacket, inputbar→InputbarPacket, inputbar_response→InputbarResponsePacket, marker→MarkerPacket(Coordinates coordinates, Dimension dimension, java.awt.Color color), npc_cosmetics→NpcCosmeticsPacket(UUID npc, List<UUID> cosmetics), npc_emote→NpcEmotePacket(UUID npc, String emote, boolean playing), installed_mods→InstalledModsPacket(List<InstalledMod(id, name, version, ModType INTERNAL|EXTERNAL)> mods) sent by the client after the handshake and kept on NrcPlayer.mods(), screen→ScreenPacket(id, title, List<UiElement(id, UiElementType TEXT|BUTTON|INPUT, text, color, maxLength)> elements) built with ScreenPacket.builder(id), screen_close→ScreenClosePacket(id), screen_action→ScreenActionPacket(screen, element, Map<String,String> inputs, closed). Unknown keys are ignored and unknown enum values decode as null. `Color` serializes as `{r,g,b}`, `Coordinates` as `{x,y,z}`.
 - Custom packets: annotate a record with `@NrcPacket("namespace:id")`, call `PacketRegistry.register(Class)`.
-- Core internals: `internal/NoRiskServerApiImpl` composes `SessionManager`, `RequestTracker`, `PacketDispatcher`, `HandshakeHandler`; `PacketCodec` + `ProtocolVersion` for versioned encoding; logging via Log4j2.
+- Core internals: `internal/UltrisApiImpl` composes `SessionManager`, `RequestTracker`, `PacketDispatcher`, `HandshakeHandler`; `PacketCodec` + `ProtocolVersion` for versioned encoding; logging via Log4j2.
 - Repo rules: no code comments (Javadoc on public packet records allowed), no Co-Authored-By lines in commits, every dependency version in gradle/libs.versions.toml, authors S42yt, MrKavatch, NoRiskClient.
 
 ## Docs
@@ -19,8 +19,8 @@ Key facts:
 - [Getting Started](getting-started.md): install, dependency coordinates, load order, threading
 - [Protocol](protocol.md): versioning scheme, handshake sequence, envelope, type mapping
 - [Packets](packets.md): every packet with fields, types, direction, examples
-- [Core API](api.md): NoRiskServerApi, NrcPlayer, packets, Platform, threading
-- [Platform APIs](platform-apis.md): NoRisk<Platform>Api and Nrc<Platform>Player for all six platforms with examples
+- [Core API](api.md): UltrisApi, NrcPlayer, packets, Platform, threading
+- [Platform APIs](platform-apis.md): Ultris<Platform>Api and Nrc<Platform>Player for all six platforms with examples
 - [Shipped Adapters](platforms.md): adapter layout, hooks table, version ranges, per-platform notes
 - [Adding a Platform](adding-a-platform.md): seven-step guide with the shared layout
 - [Architecture](architecture.md): subsystem managers, versioned codec, repo layout, build
@@ -28,11 +28,11 @@ Key facts:
 
 ## Source
 
-- [core](../core/src/main/java/gg/norisk/serverapi): NoRiskServerApi.java, NrcPlayer.java, Platform.java, internal/*, packet/*
-- [bukkit](../bukkit/src/main/java/gg/norisk/serverapi/bukkit): NrcServerApiBukkit, NoRiskBukkitApi, NrcBukkitPlayer, internal/*
-- [velocity](../velocity/src/main/java/gg/norisk/serverapi/velocity): NrcServerApiVelocity, NoRiskVelocityApi, NrcVelocityPlayer, internal/*
-- [bungeecord](../bungeecord/src/main/java/gg/norisk/serverapi/bungeecord): NrcServerApiBungee, NoRiskBungeeApi, NrcBungeePlayer, internal/*
+- [core](../core/src/main/java/gg/norisk/serverapi): UltrisApi.java, NrcPlayer.java, Platform.java, internal/*, packet/*
+- [bukkit](../bukkit/src/main/java/gg/norisk/serverapi/bukkit): UltrisBukkit, UltrisBukkitApi, NrcBukkitPlayer, internal/*
+- [velocity](../velocity/src/main/java/gg/norisk/serverapi/velocity): UltrisVelocity, UltrisVelocityApi, NrcVelocityPlayer, internal/*
+- [bungeecord](../bungeecord/src/main/java/gg/norisk/serverapi/bungeecord): UltrisBungee, UltrisBungeeApi, NrcBungeePlayer, internal/*
 - [fabric](../fabric/src/main/java/gg/norisk/serverapi/fabric): intermediary-remapped, runs on 1.21+ from one jar
 - [neoforge](../neoforge/src/main/java/gg/norisk/serverapi/neoforge): tick-polls NetworkRegistry.hasChannel because NeoForge has no register event
 - [forge](../forge/src/main/java/gg/norisk/serverapi/forge): same strategy with Channel.isRemotePresent
-- [example](../example/src/main/java/gg/norisk/serverapi/example/NrcExamplePlugin.java): Paper plugin, `/nrcapi` sends every packet
+- [example](../example/src/main/java/gg/norisk/serverapi/example/UltrisExamplePlugin.java): Paper plugin, `/nrcapi` sends every packet

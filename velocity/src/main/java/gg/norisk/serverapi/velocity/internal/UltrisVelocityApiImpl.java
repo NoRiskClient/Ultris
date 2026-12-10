@@ -2,10 +2,10 @@ package gg.norisk.serverapi.velocity.internal;
 
 import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ProxyServer;
-import gg.norisk.serverapi.NoRiskServerApi;
+import gg.norisk.serverapi.UltrisApi;
 import gg.norisk.serverapi.NrcPlayer;
 import gg.norisk.serverapi.packet.Packet;
-import gg.norisk.serverapi.velocity.NoRiskVelocityApi;
+import gg.norisk.serverapi.velocity.UltrisVelocityApi;
 import gg.norisk.serverapi.velocity.NrcVelocityPlayer;
 import lombok.NonNull;
 
@@ -14,28 +14,28 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BiConsumer;
 
-public final class NoRiskVelocityApiImpl implements NoRiskVelocityApi {
+public final class UltrisVelocityApiImpl implements UltrisVelocityApi {
 
-    private static volatile NoRiskVelocityApiImpl instance;
+    private static volatile UltrisVelocityApiImpl instance;
 
-    private final NoRiskServerApi coreApi;
+    private final UltrisApi coreApi;
     private final ProxyServer proxy;
 
-    public NoRiskVelocityApiImpl(@NonNull NoRiskServerApi coreApi, @NonNull ProxyServer proxy) {
+    public UltrisVelocityApiImpl(@NonNull UltrisApi coreApi, @NonNull ProxyServer proxy) {
         this.coreApi = coreApi;
         this.proxy = proxy;
     }
 
-    public static NoRiskVelocityApiImpl create(NoRiskServerApi coreApi, ProxyServer proxy) {
-        NoRiskVelocityApiImpl api = new NoRiskVelocityApiImpl(coreApi, proxy);
+    public static UltrisVelocityApiImpl create(UltrisApi coreApi, ProxyServer proxy) {
+        UltrisVelocityApiImpl api = new UltrisVelocityApiImpl(coreApi, proxy);
         instance = api;
         return api;
     }
 
-    public static NoRiskVelocityApiImpl get() {
-        NoRiskVelocityApiImpl current = instance;
+    public static UltrisVelocityApiImpl get() {
+        UltrisVelocityApiImpl current = instance;
         if (current == null) {
-            throw new IllegalStateException("NoRiskVelocityApi not initialized, is the nrc-server-api Velocity plugin enabled?");
+            throw new IllegalStateException("UltrisVelocityApi not initialized, is the Ultris Velocity plugin enabled?");
         }
         return current;
     }

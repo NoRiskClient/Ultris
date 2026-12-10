@@ -19,11 +19,11 @@ No channel-registered event? Copy the tick poll from the NeoForge adapter: remem
 myplatform/
   build.gradle.kts
   src/main/java/gg/norisk/serverapi/myplatform/
-    NrcServerApiMyPlatform.java
-    NoRiskMyPlatformApi.java
+    UltrisMyPlatform.java
+    UltrisMyPlatformApi.java
     NrcMyPlatformPlayer.java
     internal/MyPlatformPlatform.java
-    internal/NoRiskMyPlatformApiImpl.java
+    internal/UltrisMyPlatformApiImpl.java
     internal/listener/...
   src/main/resources/<platform manifest>
 ```
@@ -69,7 +69,7 @@ public final class MyPlatformPlatform implements Platform {
     public void send(UUID uuid, byte[] data) {
         if (uuid == null || data == null) return;
         MyPlayer player = server.player(uuid);
-        if (player != null) player.sendPluginMessage(NoRiskServerApi.CHANNEL, data);
+        if (player != null) player.sendPluginMessage(UltrisApi.CHANNEL, data);
     }
 }
 ```
@@ -81,33 +81,33 @@ Rules:
 
 ## 4. The inbound side: listeners
 
-One class per concern in `internal/listener`, each taking the `NoRiskServerApi` in its constructor.
+One class per concern in `internal/listener`, each taking the `UltrisApi` in its constructor.
 
 ```java
 public final class PluginMessageListener {
 
-    private final NoRiskServerApi api;
+    private final UltrisApi api;
 
-    public PluginMessageListener(@NonNull NoRiskServerApi api) {
+    public PluginMessageListener(@NonNull UltrisApi api) {
         this.api = api;
     }
 
     @OnEvent
     public void onChannelRegistered(ChannelRegisteredEvent event) {
-        if (NoRiskServerApi.CHANNEL.equals(event.channel())) api.handleChannelRegistered(event.player().uuid());
+        if (UltrisApi.CHANNEL.equals(event.channel())) api.handleChannelRegistered(event.player().uuid());
     }
 
     @OnEvent
     public void onPluginMessage(PluginMessageEvent event) {
-        if (NoRiskServerApi.CHANNEL.equals(event.channel())) api.handleMessage(event.player().uuid(), event.data());
+        if (UltrisApi.CHANNEL.equals(event.channel())) api.handleMessage(event.player().uuid(), event.data());
     }
 }
 
 public final class DisconnectListener {
 
-    private final NoRiskServerApi api;
+    private final UltrisApi api;
 
-    public DisconnectListener(@NonNull NoRiskServerApi api) {
+    public DisconnectListener(@NonNull UltrisApi api) {
         this.api = api;
     }
 
@@ -121,17 +121,17 @@ public final class DisconnectListener {
 Rules:
 
 - Never decode bytes yourself. Hand them to `handleMessage` unchanged. Core validates, decodes, routes and logs malformed input.
-- Forward `handleChannelRegistered` only for `nrc:server_api`.
+- Forward `handleChannelRegistered` only for `ultris:nrc`.
 
 ## 5. The developer facade
 
-Copy `NoRiskBungeeApi`, `NrcBungeePlayer` and `NoRiskBungeeApiImpl`, rename, and swap `ProxiedPlayer` for the native player type. The facade is a thin mapping layer over core:
+Copy `UltrisBungeeApi`, `NrcBungeePlayer` and `UltrisBungeeApiImpl`, rename, and swap `ProxiedPlayer` for the native player type. The facade is a thin mapping layer over core:
 
 ```java
-public interface NoRiskMyPlatformApi {
+public interface UltrisMyPlatformApi {
 
-    static NoRiskMyPlatformApi get() {
-        return NoRiskMyPlatformApiImpl.get();
+    static UltrisMyPlatformApi get() {
+        return UltrisMyPlatformApiImpl.get();
     }
 
     CompletableFuture<Optional<NrcMyPlatformPlayer>> getNrc(MyPlayer player);
@@ -151,29 +151,29 @@ The impl keeps a `static volatile` instance, exposes `create(coreApi)` and `get(
 ```java
 @Getter
 @Accessors(fluent = true)
-public final class NrcServerApiMyPlatform extends MyPluginBase {
+public final class UltrisMyPlatform extends MyPluginBase {
 
-    private NoRiskServerApi coreApi;
-    private NoRiskMyPlatformApi api;
+    private UltrisApi coreApi;
+    private UltrisMyPlatformApi api;
 
     @Override
     public void onEnable() {
-        coreApi = NoRiskServerApi.create(new MyPlatformPlatform(server()));
-        api = NoRiskMyPlatformApiImpl.create(coreApi);
-        registerChannel(NoRiskServerApi.CHANNEL);
+        coreApi = UltrisApi.create(new MyPlatformPlatform(server()));
+        api = UltrisMyPlatformApiImpl.create(coreApi);
+        registerChannel(UltrisApi.CHANNEL);
         registerListener(new PluginMessageListener(coreApi));
         registerListener(new DisconnectListener(coreApi));
     }
 
     @Override
     public void onDisable() {
-        unregisterChannel(NoRiskServerApi.CHANNEL);
+        unregisterChannel(UltrisApi.CHANNEL);
         unregisterListeners();
     }
 }
 ```
 
-Call `create` exactly once per server process. Both `NoRiskServerApi.get()` and your facade's `get()` return those instances to every other plugin.
+Call `create` exactly once per server process. Both `UltrisApi.get()` and your facade's `get()` return those instances to every other plugin.
 
 ## 7. Manifest and docs
 

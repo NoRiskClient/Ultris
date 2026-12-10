@@ -1,5 +1,5 @@
-name: NoRiskClientServerAPI
+name: Ultris
 version: "${version}"
-main: gg.norisk.serverapi.bungeecord.NrcServerApiBungee
+main: gg.norisk.serverapi.bungeecord.UltrisBungee
 author: S42yt, MrKavatch, NoRiskClient
 description: API to interact with the NoRisk Client.

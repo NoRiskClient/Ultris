@@ -1,7 +1,7 @@
 package gg.norisk.serverapi.bungeecord.internal;
 
-import gg.norisk.serverapi.NoRiskServerApi;
-import gg.norisk.serverapi.bungeecord.NoRiskBungeeApi;
+import gg.norisk.serverapi.UltrisApi;
+import gg.norisk.serverapi.bungeecord.UltrisBungeeApi;
 import gg.norisk.serverapi.bungeecord.NrcBungeePlayer;
 import gg.norisk.serverapi.packet.Packet;
 import lombok.NonNull;
@@ -12,26 +12,26 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BiConsumer;
 
-public final class NoRiskBungeeApiImpl implements NoRiskBungeeApi {
+public final class UltrisBungeeApiImpl implements UltrisBungeeApi {
 
-    private static volatile NoRiskBungeeApiImpl instance;
+    private static volatile UltrisBungeeApiImpl instance;
 
-    private final NoRiskServerApi coreApi;
+    private final UltrisApi coreApi;
 
-    public NoRiskBungeeApiImpl(@NonNull NoRiskServerApi coreApi) {
+    public UltrisBungeeApiImpl(@NonNull UltrisApi coreApi) {
         this.coreApi = coreApi;
     }
 
-    public static NoRiskBungeeApiImpl create(NoRiskServerApi coreApi) {
-        NoRiskBungeeApiImpl api = new NoRiskBungeeApiImpl(coreApi);
+    public static UltrisBungeeApiImpl create(UltrisApi coreApi) {
+        UltrisBungeeApiImpl api = new UltrisBungeeApiImpl(coreApi);
         instance = api;
         return api;
     }
 
-    public static NoRiskBungeeApiImpl get() {
-        NoRiskBungeeApiImpl current = instance;
+    public static UltrisBungeeApiImpl get() {
+        UltrisBungeeApiImpl current = instance;
         if (current == null) {
-            throw new IllegalStateException("NoRiskBungeeApi not initialized, is the nrc-server-api BungeeCord plugin enabled?");
+            throw new IllegalStateException("UltrisBungeeApi not initialized, is the Ultris BungeeCord plugin enabled?");
         }
         return current;
     }

@@ -1,7 +1,7 @@
 package gg.norisk.serverapi.forge.internal;
 
-import gg.norisk.serverapi.NoRiskServerApi;
-import gg.norisk.serverapi.forge.NoRiskForgeApi;
+import gg.norisk.serverapi.UltrisApi;
+import gg.norisk.serverapi.forge.UltrisForgeApi;
 import gg.norisk.serverapi.forge.NrcForgePlayer;
 import gg.norisk.serverapi.packet.Packet;
 import lombok.NonNull;
@@ -12,26 +12,26 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BiConsumer;
 
-public final class NoRiskForgeApiImpl implements NoRiskForgeApi {
+public final class UltrisForgeApiImpl implements UltrisForgeApi {
 
-    private static volatile NoRiskForgeApiImpl instance;
+    private static volatile UltrisForgeApiImpl instance;
 
-    private final NoRiskServerApi coreApi;
+    private final UltrisApi coreApi;
 
-    public NoRiskForgeApiImpl(@NonNull NoRiskServerApi coreApi) {
+    public UltrisForgeApiImpl(@NonNull UltrisApi coreApi) {
         this.coreApi = coreApi;
     }
 
-    public static NoRiskForgeApiImpl create(NoRiskServerApi coreApi) {
-        NoRiskForgeApiImpl api = new NoRiskForgeApiImpl(coreApi);
+    public static UltrisForgeApiImpl create(UltrisApi coreApi) {
+        UltrisForgeApiImpl api = new UltrisForgeApiImpl(coreApi);
         instance = api;
         return api;
     }
 
-    public static NoRiskForgeApiImpl get() {
-        NoRiskForgeApiImpl current = instance;
+    public static UltrisForgeApiImpl get() {
+        UltrisForgeApiImpl current = instance;
         if (current == null) {
-            throw new IllegalStateException("NoRiskForgeApi not initialized, is the nrc_server_api mod loaded?");
+            throw new IllegalStateException("UltrisForgeApi not initialized, is the ultris mod loaded?");
         }
         return current;
     }

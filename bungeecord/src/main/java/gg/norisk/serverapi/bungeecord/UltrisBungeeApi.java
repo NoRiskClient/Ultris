@@ -1,6 +1,6 @@
 package gg.norisk.serverapi.bungeecord;
 
-import gg.norisk.serverapi.bungeecord.internal.NoRiskBungeeApiImpl;
+import gg.norisk.serverapi.bungeecord.internal.UltrisBungeeApiImpl;
 import gg.norisk.serverapi.packet.Packet;
 import net.md_5.bungee.api.connection.ProxiedPlayer;
 
@@ -9,10 +9,10 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BiConsumer;
 
-public interface NoRiskBungeeApi {
+public interface UltrisBungeeApi {
 
-    static NoRiskBungeeApi get() {
-        return NoRiskBungeeApiImpl.get();
+    static UltrisBungeeApi get() {
+        return UltrisBungeeApiImpl.get();
     }
 
     CompletableFuture<Optional<NrcBungeePlayer>> getNrc(ProxiedPlayer player);
