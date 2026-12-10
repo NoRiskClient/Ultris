@@ -11,10 +11,11 @@ val modLoaders = setOf("fabric", "forge", "neoforge")
 val lombok = libs.lombok
 val log4jApi = libs.log4j.api
 val log4jCore = libs.log4j.core
+val ultrisVersion = libs.versions.ultris.get()
 
 allprojects {
     group = "gg.norisk"
-    version = "1.0.0"
+    version = ultrisVersion
 }
 
 tasks.jar { enabled = false }
@@ -66,7 +67,7 @@ subprojects {
             pom {
                 name = "${rootProject.name}-${project.name}"
                 description = "Loader- and version-independent server API for the NoRisk Client"
-                url = "https://github.com/NoRiskClient/nrc-serverapi"
+                url = "https://github.com/NoRiskClient/Ultris"
                 developers {
                     listOf("S42yt", "MrKavatch", "NoRiskClient").forEach { dev -> developer { id = dev; name = dev } }
                 }

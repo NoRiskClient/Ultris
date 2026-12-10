@@ -1,0 +1,56 @@
+name: Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - id: version
+        run: |
+          version=$(sed -nE 's/^ultris *= *"([^"]+)".*/\1/p' gradle/libs.versions.toml)
+          if [ -z "$version" ]; then
+            echo "No ultris version in gradle/libs.versions.toml" >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if gh release view "v$VERSION" > /dev/null 2>&1; then
+            echo "v$VERSION is already released, bump ultris in gradle/libs.versions.toml" >&2
+            exit 1
+          fi
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew build
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh release create "v$VERSION" \
+            --target "$(git rev-parse HEAD)" \
+            --title "Ultris $VERSION" \
+            --generate-notes \
+            bukkit/build/libs/Ultris_NRC-bukkit-$VERSION.jar \
+            velocity/build/libs/Ultris_NRC-velocity-$VERSION.jar \
+            bungeecord/build/libs/Ultris_NRC-bungeecord-$VERSION.jar \
+            fabric/build/libs/Ultris_NRC-fabric-$VERSION.jar \
+            neoforge/build/libs/Ultris_NRC-neoforge-$VERSION.jar \
+            forge/build/libs/Ultris_NRC-forge-$VERSION.jar \
+            core/build/libs/Ultris_NRC-core-$VERSION.jar

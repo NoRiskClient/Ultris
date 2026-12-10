@@ -11,6 +11,7 @@ Server-side library so Minecraft servers can talk to NoRisk Client players. Pure
 - **No comments in code.** Names must carry the meaning. Javadoc on public packet records is the one allowed exception.
 - **No `Co-Authored-By` or any co-author trailer in commits.**
 - **Every dependency version goes in `gradle/libs.versions.toml`.** Never inline a version in a build script.
+- The release version is `ultris` in `gradle/libs.versions.toml`. Bump it, merge to `main`, then run the `Release` workflow by hand: it builds `main`, tags `v<version>` and attaches the jars to a GitHub release. Pull requests and pushes to `main` are built by the `Build` workflow.
 - Core (`core/`) must not import anything from Minecraft, Bukkit, Velocity, Bungee or Fabric. Platform code goes in its module.
 - Packets are Java records implementing `Packet` annotated with `@NrcPacket`. Built-ins are listed in `PacketRegistry.BUILT_IN`; classpath scanning only works for `file:` URLs, so never rely on it for shipped packets. Adding a field is backwards compatible; renaming or changing the envelope requires bumping `PROTOCOL_VERSION`.
 - Authors are `S42yt`, `MrKavatch`, `NoRiskClient` in every manifest (`plugin.yml`, `bungee.yml`, `@Plugin`, `fabric.mod.json`, `*.toml`, POM).
