@@ -34,9 +34,21 @@ subprojects {
     }
 
     repositories {
-        mavenCentral()
+        mavenCentral {
+            content {
+                excludeGroupByRegex("net\\.fabricmc(\\..*)?")
+                excludeGroupByRegex("net\\.neoforged(\\..*)?")
+                excludeGroupByRegex("net\\.minecraftforge(\\..*)?")
+                excludeGroupByRegex("com\\.mojang(\\..*)?")
+                excludeGroupByRegex("io\\.papermc(\\..*)?")
+                excludeGroup("com.velocitypowered")
+                excludeGroup("net.md-5")
+            }
+        }
         maven("https://repo.papermc.io/repository/maven-public/")
-        maven("https://central.sonatype.com/repository/maven-snapshots/")
+        maven("https://central.sonatype.com/repository/maven-snapshots/") {
+            mavenContent { snapshotsOnly() }
+        }
         maven("https://maven.fabricmc.net/")
         maven("https://maven.neoforged.net/releases/")
         maven("https://maven.minecraftforge.net/")
