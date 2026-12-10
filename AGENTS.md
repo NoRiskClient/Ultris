@@ -14,7 +14,7 @@ Server-side library so Minecraft servers can talk to NoRisk Client players. Pure
 - The release version is `ultris` in `gradle/libs.versions.toml`. Bump it, merge to `main`, then run the `Release` workflow by hand: it builds `main`, tags `v<version>` and attaches the jars to a GitHub release. Pull requests and pushes to `main` are built by the `Build` workflow.
 - Core (`core/`) must not import anything from Minecraft, Bukkit, Velocity, Bungee or Fabric. Platform code goes in its module.
 - Packets are Java records implementing `Packet` annotated with `@NrcPacket`. Built-ins are listed in `PacketRegistry.BUILT_IN`; classpath scanning only works for `file:` URLs, so never rely on it for shipped packets. Adding a field is backwards compatible; renaming or changing the envelope requires bumping `PROTOCOL_VERSION`.
-- Authors are `S42yt`, `MrKavatch`, `NoRiskClient` in every manifest (`plugin.yml`, `bungee.yml`, `@Plugin`, `fabric.mod.json`, `*.toml`, POM).
+- Authors are `S42yt`, `MrKavatch`, `NoRiskClient` in every manifest (`plugin.yml`, `bungee.yml`, `velocity-plugin.json`, `fabric.mod.json`, `*.toml`, POM).
 - `internal` packages are not API. Public API is everything outside them.
 - Loader code lives in `<loader>/common` and is compiled into every `<loader>/<mc>` project via `srcDir`. Code in `common` may only touch Minecraft members that exist in every supported version; anything else goes into the version folder. Gradle project names are `<loader>-<mc>`, wired in `settings.gradle.kts`.
 - Core uses `java.util.logging`, never add a logging library: it would be shaded into every jar and clash with the game.
@@ -24,7 +24,7 @@ Server-side library so Minecraft servers can talk to NoRisk Client players. Pure
 ```
 core/       UltrisApi, NrcPlayer, Platform, internal/{UltrisApiImpl,session,request,dispatch,handshake}, packet/{PacketCodec,PacketRegistry,s2c,c2s,model,protocol}
 bukkit/     UltrisBukkit, UltrisBukkitApi, NrcBukkitPlayer, internal/{BukkitPlatform,UltrisBukkitApiImpl,listener}     plugin.yml
-velocity/   UltrisVelocity, UltrisVelocityApi, NrcVelocityPlayer, internal/*                                           @Plugin
+velocity/   UltrisVelocity, UltrisVelocityApi, NrcVelocityPlayer, internal/*                                           velocity-plugin.json
 bungeecord/ UltrisBungee, UltrisBungeeApi, NrcBungeePlayer, internal/*                                                 bungee.yml
 fabric/     common/ (UltrisFabric, UltrisFabricApi, NrcFabricPlayer, internal/*) + 1.20.1/ and 1.20.5/ (FabricTransport)   fabric.mod.json per version
 neoforge/   common/ (UltrisNeoForge, UltrisNeoForgeApi, NrcNeoForgePlayer, internal/*) + 1.21.1/ and 1.21.11/ (RawPayload)  neoforge.mods.toml per version

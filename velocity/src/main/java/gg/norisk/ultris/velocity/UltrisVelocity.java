@@ -15,7 +15,7 @@ import gg.norisk.ultris.velocity.internal.listener.PluginMessageListener;
 import lombok.Getter;
 import lombok.experimental.Accessors;
 
-@Plugin(id = "ultris", name = "Ultris", version = "1.0.0", authors = {"S42yt", "MrKavatch", "NoRiskClient"})
+@Plugin(id = "ultris", name = "Ultris", authors = {"S42yt", "MrKavatch", "NoRiskClient"})
 @Getter
 @Accessors(fluent = true)
 public final class UltrisVelocity {

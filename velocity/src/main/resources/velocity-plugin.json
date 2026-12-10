@@ -1,0 +1,9 @@
+{
+  "id": "ultris",
+  "name": "Ultris",
+  "version": "${version}",
+  "description": "API to interact with the NoRisk Client.",
+  "authors": ["S42yt", "MrKavatch", "NoRiskClient"],
+  "dependencies": [],
+  "main": "gg.norisk.ultris.velocity.UltrisVelocity"
+}

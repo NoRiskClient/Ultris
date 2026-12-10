@@ -5,7 +5,6 @@ plugins {
 dependencies {
     api(project(":core"))
     compileOnly(libs.velocity)
-    annotationProcessor(libs.velocity)
 }
 
 tasks.shadowJar {
