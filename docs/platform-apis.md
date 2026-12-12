@@ -19,7 +19,7 @@ And every `Nrc<Platform>Player` wrapper offers:
 | `UUID uuid()` | Player id. |
 | `HandshakeResponsePacket handshake()` | Client metadata. |
 | `int protocolVersion()` | Negotiated protocol. |
-| `List<InstalledMod> mods()` | Mods the client reported via `installed_mods`, empty until it arrives. |
+| `CompletableFuture<List<InstalledMod>> mods()` | Requests the loaded mods with `installed_mods`, completes with the `installed_mods_response`. |
 | `void send(Packet)` | Fire and forget. |
 | `<R extends Packet> CompletableFuture<R> request(Packet, Class<R>)` | Request with typed reply, 30 s timeout. |
 

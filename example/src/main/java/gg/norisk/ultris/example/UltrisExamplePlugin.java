@@ -4,7 +4,6 @@ import gg.norisk.ultris.bukkit.UltrisBukkitApi;
 import gg.norisk.ultris.bukkit.NrcBukkitPlayer;
 import gg.norisk.ultris.packet.c2s.AckPacket;
 import gg.norisk.ultris.packet.c2s.InputbarResponsePacket;
-import gg.norisk.ultris.packet.c2s.InstalledModsPacket;
 import gg.norisk.ultris.packet.c2s.ScreenActionPacket;
 import gg.norisk.ultris.packet.model.Coordinates;
 import gg.norisk.ultris.packet.model.Dimension;
@@ -42,8 +41,6 @@ public final class UltrisExamplePlugin extends JavaPlugin implements Listener {
         api.on(AckPacket.class, (player, ack) -> getLogger().info(player.uuid() + " acked a request"));
         api.on(InputbarResponsePacket.class, (player, response) ->
                 getLogger().info(player.uuid() + " answered an inputbar outside of a request: " + response));
-        api.on(InstalledModsPacket.class, (player, packet) ->
-                getLogger().info(player.uuid() + " runs " + packet.mods().size() + " mods"));
         api.on(ScreenActionPacket.class, this::screenAction);
     }
 
@@ -84,7 +81,7 @@ public final class UltrisExamplePlugin extends JavaPlugin implements Listener {
                     }
                     case "inputbar" -> inputbar(player);
                     case "marker" -> marker(player);
-                    case "mods" -> player.mods().forEach(mod -> sender.sendMessage(mod.id() + " " + mod.version() + " " + mod.type()));
+                    case "mods" -> player.mods().thenAccept(mods -> mods.forEach(mod -> sender.sendMessage(mod.id() + " " + mod.version() + " " + mod.type())));
                     case "screen" -> screen(player);
                     case "all" -> {
                         toast(player);

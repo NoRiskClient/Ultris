@@ -3,8 +3,10 @@ package gg.norisk.ultris;
 import gg.norisk.ultris.internal.UltrisApiImpl;
 import gg.norisk.ultris.packet.Packet;
 import gg.norisk.ultris.packet.c2s.HandshakeResponsePacket;
+import gg.norisk.ultris.packet.c2s.InstalledModsResponsePacket;
 import gg.norisk.ultris.packet.model.InstalledMod;
 import gg.norisk.ultris.packet.protocol.ProtocolVersion;
+import gg.norisk.ultris.packet.s2c.InstalledModsPacket;
 import lombok.Getter;
 import lombok.experimental.Accessors;
 
@@ -28,8 +30,8 @@ public final class NrcPlayer {
         this.api = api;
     }
 
-    public List<InstalledMod> mods() {
-        return api.mods(uuid);
+    public CompletableFuture<List<InstalledMod>> mods() {
+        return request(new InstalledModsPacket(), InstalledModsResponsePacket.class).thenApply(InstalledModsResponsePacket::mods);
     }
 
     public void send(Packet packet) {

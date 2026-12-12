@@ -1,7 +1,6 @@
 package gg.norisk.ultris.internal;
 
 import java.io.IOException;
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -17,8 +16,6 @@ import gg.norisk.ultris.internal.session.SessionManager;
 import gg.norisk.ultris.packet.Packet;
 import gg.norisk.ultris.packet.PacketCodec;
 import gg.norisk.ultris.packet.c2s.HandshakeResponsePacket;
-import gg.norisk.ultris.packet.c2s.InstalledModsPacket;
-import gg.norisk.ultris.packet.model.InstalledMod;
 import gg.norisk.ultris.packet.protocol.ProtocolVersion;
 import lombok.extern.java.Log;
 
@@ -92,9 +89,6 @@ public final class UltrisApiImpl implements UltrisApi {
             if (optionalPlayer.isEmpty()) {
                 return;
             }
-            if (envelope.data() instanceof InstalledModsPacket installed) {
-                sessions.mods(uuid, installed.mods());
-            }
             if (envelope.id() != null && requests.complete(envelope.id(), envelope.data())) {
                 return;
             }
@@ -113,10 +107,6 @@ public final class UltrisApiImpl implements UltrisApi {
     public void handleQuit(UUID uuid) {
         sessions.remove(uuid);
         handshake.abort(uuid);
-    }
-
-    public List<InstalledMod> mods(UUID uuid) {
-        return sessions.mods(uuid);
     }
 
     public void send(UUID uuid, String requestId, Packet packet, ProtocolVersion version) {

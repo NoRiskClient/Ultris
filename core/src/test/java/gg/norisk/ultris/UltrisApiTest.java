@@ -5,7 +5,7 @@ import gg.norisk.ultris.packet.PacketCodec;
 import gg.norisk.ultris.packet.PacketRegistry;
 import gg.norisk.ultris.packet.c2s.HandshakeResponsePacket;
 import gg.norisk.ultris.packet.c2s.InputbarResponsePacket;
-import gg.norisk.ultris.packet.c2s.InstalledModsPacket;
+import gg.norisk.ultris.packet.c2s.InstalledModsResponsePacket;
 import gg.norisk.ultris.packet.c2s.ScreenActionPacket;
 import gg.norisk.ultris.packet.model.InstalledMod;
 import gg.norisk.ultris.packet.model.ModType;
@@ -17,6 +17,7 @@ import gg.norisk.ultris.packet.s2c.MarkerPacket;
 import gg.norisk.ultris.packet.s2c.ModuleActivatePacket;
 import gg.norisk.ultris.packet.s2c.HandshakePacket;
 import gg.norisk.ultris.packet.s2c.InputbarPacket;
+import gg.norisk.ultris.packet.s2c.InstalledModsPacket;
 import gg.norisk.ultris.packet.s2c.ToastPacket;
 import gg.norisk.ultris.packet.s2c.ScreenPacket;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -31,6 +32,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -55,7 +57,7 @@ class UltrisApiTest {
 
     @Test
     void builtInPacketsAreRegisteredWithoutClasspathScanning() {
-        assertEquals(17, PacketRegistry.types().size());
+        assertEquals(18, PacketRegistry.types().size());
         assertEquals("handshake_response", PacketRegistry.typeOf(HandshakeResponsePacket.class));
         assertEquals("marker", PacketRegistry.typeOf(MarkerPacket.class));
         assertEquals("module_activate", PacketRegistry.typeOf(ModuleActivatePacket.class));
@@ -150,30 +152,29 @@ class UltrisApiTest {
     }
 
     @Test
-    void installedModsAreKeptOnThePlayerUntilQuit() throws Exception {
+    void modsAreRequestedFromTheClient() throws Exception {
         api.handleMessage(uuid, fromClient(null, new HandshakeResponsePacket(1, "3.0.0", "1.21.11", "fabric")));
         NrcPlayer player = api.getNrcPlayer(uuid).get().orElseThrow();
-        assertTrue(player.mods().isEmpty());
 
-        List<InstalledModsPacket> events = new ArrayList<>();
-        api.onPacket(InstalledModsPacket.class, (p, packet) -> events.add(packet));
+        CompletableFuture<List<InstalledMod>> mods = player.mods();
+        PacketCodec.Envelope request = PacketCodec.decode(sent.get(sent.size() - 1));
+        assertEquals("installed_mods", request.type());
+        assertInstanceOf(InstalledModsPacket.class, request.data());
+        assertFalse(mods.isDone());
+
         InstalledMod sodium = new InstalledMod("sodium", "Sodium", "0.6.0", ModType.EXTERNAL);
-        api.handleMessage(uuid, fromClient(null, new InstalledModsPacket(List.of(sodium))));
+        api.handleMessage(uuid, fromClient(request.id(), new InstalledModsResponsePacket(List.of(sodium))));
 
-        assertEquals(List.of(sodium), player.mods());
-        assertEquals(1, events.size());
-
-        api.handleQuit(uuid);
-        assertTrue(player.mods().isEmpty());
+        assertEquals(List.of(sodium), mods.get(1, TimeUnit.SECONDS));
     }
 
     @Test
     void unknownEnumValuesDecodeAsNullInsteadOfDroppingThePacket() throws Exception {
         ObjectMapper mapper = new ObjectMapper(new MessagePackFactory());
         byte[] bytes = mapper.writeValueAsBytes(Map.of(
-                "type", "installed_mods",
+                "type", "installed_mods_response",
                 "data", Map.of("mods", List.of(Map.of("id", "x", "name", "X", "version", "1", "type", "QUILT_SOMETHING", "extra", 1)))));
-        InstalledModsPacket packet = assertInstanceOf(InstalledModsPacket.class, PacketCodec.decode(bytes).data());
+        InstalledModsResponsePacket packet = assertInstanceOf(InstalledModsResponsePacket.class, PacketCodec.decode(bytes).data());
         assertEquals("x", packet.mods().get(0).id());
         assertNull(packet.mods().get(0).type());
     }

@@ -2,13 +2,14 @@ package gg.norisk.ultris.packet;
 
 import gg.norisk.ultris.packet.c2s.AckPacket;
 import gg.norisk.ultris.packet.c2s.HandshakeResponsePacket;
-import gg.norisk.ultris.packet.c2s.InstalledModsPacket;
+import gg.norisk.ultris.packet.c2s.InstalledModsResponsePacket;
 import gg.norisk.ultris.packet.c2s.InputbarResponsePacket;
 import gg.norisk.ultris.packet.c2s.ScreenActionPacket;
 import gg.norisk.ultris.packet.s2c.MarkerPacket;
 import gg.norisk.ultris.packet.s2c.GamemodePacket;
 import gg.norisk.ultris.packet.s2c.HandshakePacket;
 import gg.norisk.ultris.packet.s2c.InputbarPacket;
+import gg.norisk.ultris.packet.s2c.InstalledModsPacket;
 import gg.norisk.ultris.packet.s2c.ModuleActivatePacket;
 import gg.norisk.ultris.packet.s2c.ModuleDeactivatePacket;
 import gg.norisk.ultris.packet.s2c.NpcCosmeticsPacket;
@@ -50,6 +51,7 @@ public final class PacketRegistry {
             NpcCosmeticsPacket.class,
             NpcEmotePacket.class,
             InstalledModsPacket.class,
+            InstalledModsResponsePacket.class,
             ScreenPacket.class,
             ScreenClosePacket.class,
             ScreenActionPacket.class

@@ -59,7 +59,7 @@ One accepted session.
 | `UUID uuid()` | Player id. |
 | `HandshakeResponsePacket handshake()` | Client version, Minecraft version, mod loader. |
 | `int protocolVersion()` | Protocol negotiated for this session. |
-| `List<InstalledMod> mods()` | Latest `installed_mods` list, empty until the client sent one. |
+| `CompletableFuture<List<InstalledMod>> mods()` | Requests the loaded mods with `installed_mods`, completes with the `installed_mods_response`. |
 | `void send(Packet)` | Fire and forget. |
 | `<R extends Packet> CompletableFuture<R> request(Packet, Class<R>)` | Sends with a request id and completes with the reply. Fails with `TimeoutException` after 30 s, or `IllegalStateException` when the reply has another type. |
 

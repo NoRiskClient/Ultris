@@ -41,7 +41,7 @@ public final class NrcFabricPlayer {
         return handle.handshake();
     }
 
-    public List<InstalledMod> mods() {
+    public CompletableFuture<List<InstalledMod>> mods() {
         return handle.mods();
     }
 

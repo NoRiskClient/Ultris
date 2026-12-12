@@ -159,23 +159,27 @@ player.send(new NpcCosmeticsPacket(npcUuid, List.of(capeId, hatId)));
 player.send(new NpcEmotePacket(npcUuid, "cow", true));
 ```
 
-### `installed_mods` <span class="badge c2s">C → S</span>
+### `installed_mods` <span class="badge s2c">S → C</span>
 
-`InstalledModsPacket`: every mod the client has loaded. Sent unprompted right after `handshake_response` and again whenever the list changes. The latest list is kept on `NrcPlayer.mods()` (empty until it arrives) and dispatched to `on(InstalledModsPacket.class, ...)` handlers, so an anticheat can kick for forbidden mods on join.
+`InstalledModsPacket`: asks the client for every mod it has loaded. No fields. Always sent as a request, so the reply carries the same `id`. `NrcPlayer.mods()` sends it and returns a `CompletableFuture<List<InstalledMod>>` that completes with the reply, or fails after 30 seconds.
+
+```java
+nrc.mods().thenAccept(mods -> {
+    if (mods.stream().anyMatch(mod -> FORBIDDEN.contains(mod.id()))) {
+        Bukkit.getScheduler().runTask(plugin, () -> nrc.player().kickPlayer("Forbidden mod"));
+    }
+});
+```
+
+### `installed_mods_response` <span class="badge c2s">C → S</span>
+
+`InstalledModsResponsePacket`: the client's answer to `installed_mods`.
 
 | Field | Type | Description |
 |---|---|---|
 | `mods` | `InstalledMod[]` | Loaded mods. |
 
 `InstalledMod` on the wire: `{ id: str, name: str, version: str, type: "INTERNAL" \| "EXTERNAL" }`. `INTERNAL` is bundled with the NoRisk Client, `EXTERNAL` was added by the player. An unknown `type` from a newer client decodes as `null`.
-
-```java
-api.on(InstalledModsPacket.class, (player, packet) -> {
-    if (packet.mods().stream().anyMatch(mod -> FORBIDDEN.contains(mod.id()))) {
-        player.player().kickPlayer("Forbidden mod");
-    }
-});
-```
 
 Platform-independent consumers (proxies, standalone anticheats) can depend on `ultris-core` only and call `PacketCodec.decode(bytes)` on raw `ultris:nrc` messages.
 

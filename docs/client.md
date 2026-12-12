@@ -8,7 +8,7 @@ Checklist for the client side (NoRisk Client or any mod that wants to speak the 
 4. **Handle `outdated_protocol`.** Show `message` to the player, stop processing the channel for this session.
 5. **Handle packets.** Decode the envelope, switch on `type`, ignore unknown types and unknown keys.
 6. **Answer requests.** If the envelope `id` is non-nil, send your reply with the **same** `id`. For `inputbar` the reply is `inputbar_response`. For anything without a dedicated answer send `ack`.
-7. **Send `installed_mods`** right after `handshake_response` and whenever the loaded mod list changes.
+7. **Answer `installed_mods`** with `installed_mods_response` listing every loaded mod, echoing the request `id`.
 8. **Render `screen`** as a native screen, send `screen_action` on button clicks and on close, close it on `screen_close`.
 
 ## Kotlin sketch (kotlinx-serialization + msgpack)
