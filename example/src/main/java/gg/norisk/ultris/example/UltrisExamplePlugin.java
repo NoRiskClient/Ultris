@@ -10,6 +10,7 @@ import gg.norisk.ultris.packet.model.Coordinates;
 import gg.norisk.ultris.packet.model.Dimension;
 import gg.norisk.ultris.packet.model.Module;
 import gg.norisk.ultris.packet.model.TeamMember;
+import gg.norisk.ultris.packet.model.UiAlign;
 import gg.norisk.ultris.packet.model.ToastType;
 import gg.norisk.ultris.packet.s2c.BorderPacket;
 import gg.norisk.ultris.packet.s2c.BorderResetPacket;
@@ -97,7 +98,7 @@ public final class UltrisExamplePlugin extends JavaPlugin implements Listener {
                     case "inputbar" -> inputbar(player);
                     case "marker" -> marker(player);
                     case "mods" -> player.mods().thenAccept(mods -> mods.forEach(mod -> sender.sendMessage(mod.id() + " " + mod.version() + " " + mod.type())));
-                    case "screen" -> screen(player);
+                    case "screen" -> screen(player, args.length > 1 ? args[1] : "https://www.gstatic.com/webp/gallery/1.webp");
                     case "plus" -> sender.sendMessage("NoRisk Client+: " + player.hasNrcPlus());
                     case "glow" -> glow(player);
                     case "cooldown" -> player.send(new CooldownPacket("pearl", "Ender Pearl", 15_000, "minecraft:ender_pearl"));
@@ -152,14 +153,26 @@ public final class UltrisExamplePlugin extends JavaPlugin implements Listener {
                 });
     }
 
-    private void screen(NrcBukkitPlayer player) {
+    private void screen(NrcBukkitPlayer player, String imageUrl) {
         player.send(ScreenPacket.builder("example")
-                .title("Ultris")
-                .image("https://www.gstatic.com/webp/gallery/1.webp", 200, 133)
-                .text("Rendered by the client", new Color(85, 212, 255))
-                .input("name", "Your name", 16)
-                .button("greet", "Greet me")
-                .button("close", "Close")
+                .title("Ultris Shop")
+                .width(300)
+                .page("shop", "Shop", page -> page
+                        .image(imageUrl, 200, 150)
+                        .row(row -> row.item("minecraft:diamond", "Diamond").text("Diamond", new Color(85, 255, 255)).button("buy_diamond", "Buy", "50 coins each"))
+                        .row(row -> row.item("minecraft:golden_apple", "Golden Apple").text("Golden Apple", new Color(255, 170, 0)).button("buy_apple", "Buy", "20 coins each"))
+                        .divider("Order")
+                        .slider("amount", "Amount", 1, 64, 1, 1)
+                        .dropdown("payment", List.of("Coins", "Gems"), "Coins")
+                        .checkbox("gift", "Gift wrap", false)
+                        .progress(0.35, "Daily limit", new Color(85, 255, 85))
+                        .navigate("Settings", "settings").align(UiAlign.RIGHT).fixedWidth(80))
+                .page("settings", "Settings", page -> page
+                        .text("Rendered by the client", new Color(85, 212, 255))
+                        .input("name", "Your name", 16)
+                        .checkbox("notify", "Notify me about sales", true)
+                        .spacer(4)
+                        .row(UiAlign.RIGHT, 6, row -> row.navigate("Back", "shop").button("greet", "Greet me").button("close", "Close")))
                 .build());
     }
 
@@ -171,8 +184,10 @@ public final class UltrisExamplePlugin extends JavaPlugin implements Listener {
             player.send(new ScreenClosePacket("example"));
             return;
         }
-        String name = action.inputs() == null ? "" : action.inputs().getOrDefault("name", "");
-        getServer().getScheduler().runTask(this, () -> player.player().sendMessage("Hello " + name));
+        String message = "greet".equals(action.element())
+                ? "Hello " + action.inputs().getOrDefault("name", "")
+                : action.element() + " on " + action.page() + " with " + action.inputs();
+        getServer().getScheduler().runTask(this, () -> player.player().sendMessage(message));
     }
 
     private void glow(NrcBukkitPlayer player) {

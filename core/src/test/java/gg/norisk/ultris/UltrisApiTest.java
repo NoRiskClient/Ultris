@@ -25,6 +25,9 @@ import gg.norisk.ultris.packet.s2c.WheelResetPacket;
 import gg.norisk.ultris.packet.model.InstalledMod;
 import gg.norisk.ultris.packet.model.ModType;
 import gg.norisk.ultris.packet.model.UiElementType;
+import gg.norisk.ultris.packet.model.UiElement;
+import gg.norisk.ultris.packet.model.UiAlign;
+import gg.norisk.ultris.packet.model.ScreenAnchor;
 import gg.norisk.ultris.packet.model.Coordinates;
 import gg.norisk.ultris.packet.model.Dimension;
 import gg.norisk.ultris.packet.model.ToastType;
@@ -209,7 +212,7 @@ class UltrisApiTest {
         assertThrows(IllegalArgumentException.class, () -> ScreenPacket.builder("x").button("a", "A").input("a", "", 1));
         assertThrows(IllegalArgumentException.class, () -> ScreenPacket.builder("x").image("http://example.com/a.webp", 10, 10));
 
-        ScreenActionPacket action = new ScreenActionPacket("shop", "buy", Map.of("amount", "2"), false);
+        ScreenActionPacket action = new ScreenActionPacket("shop", "buy", Map.of("amount", "2"), false, null);
         assertEquals(action, PacketCodec.decode(PacketCodec.encode(null, action)).data());
     }
 
@@ -248,5 +251,49 @@ class UltrisApiTest {
         }
         assertEquals("packet_enrichment", PacketRegistry.typeOf(PacketEnrichmentPacket.class));
         assertEquals("glow_reset", PacketRegistry.typeOf(GlowResetPacket.class));
+    }
+
+    @Test
+    void screenWithPagesRowsAndEveryElementType() throws Exception {
+        ScreenPacket screen = ScreenPacket.builder("shop")
+                .title("Shop")
+                .width(320)
+                .anchor(ScreenAnchor.LEFT)
+                .gap(4)
+                .page("items", "Items", page -> page
+                        .row(row -> row.item("minecraft:diamond", "Diamond").text("Diamond - 50 coins").button("buy_diamond", "Buy"))
+                        .slider("amount", "Amount", 1, 64, 1, 1)
+                        .dropdown("payment", List.of("Coins", "Gems"), "Coins")
+                        .checkbox("gift", "Gift wrap", false)
+                        .progress(0.4, "Daily limit")
+                        .divider("More")
+                        .navigate("Settings", "settings").align(UiAlign.RIGHT).fixedWidth(80))
+                .page("settings", "Settings", page -> page
+                        .row(UiAlign.LEFT, 8, row -> row.text("Left"))
+                        .input("nick", "Nickname", 16, "Steve")
+                        .spacer(6)
+                        .navigate("Back", "items"))
+                .build();
+        assertEquals(2, screen.pages().size());
+        assertTrue(screen.elements().isEmpty());
+        assertEquals(UiElementType.ROW, screen.pages().get(0).elements().get(0).type());
+        assertEquals(3, screen.pages().get(0).elements().get(0).children().size());
+        UiElement settings = screen.pages().get(0).elements().get(screen.pages().get(0).elements().size() - 1);
+        assertEquals(UiAlign.RIGHT, settings.align());
+        assertEquals(80, settings.width());
+        assertEquals(UiAlign.LEFT, screen.pages().get(1).elements().get(0).align());
+        assertEquals(ScreenAnchor.LEFT, screen.anchor());
+        assertEquals(screen, PacketCodec.decode(PacketCodec.encode(null, screen)).data());
+
+        assertThrows(IllegalStateException.class, () -> ScreenPacket.builder("x").page("a", "A", page -> page.navigate("Go", "missing")).build());
+        assertThrows(IllegalStateException.class, () -> ScreenPacket.builder("x").text("loose").page("a", "A", page -> page.text("t")).build());
+        assertThrows(IllegalArgumentException.class, () -> ScreenPacket.builder("x")
+                .page("a", "A", page -> page.button("same", "A"))
+                .page("b", "B", page -> page.row(row -> row.button("same", "B"))));
+        assertThrows(IllegalArgumentException.class, () -> ScreenPacket.builder("x").dropdown("d", List.of("a"), "b"));
+        assertThrows(IllegalStateException.class, () -> ScreenPacket.builder("x").align(UiAlign.LEFT));
+
+        ScreenActionPacket action = new ScreenActionPacket("shop", "buy_diamond", Map.of("amount", "3", "gift", "true"), false, "items");
+        assertEquals(action, PacketCodec.decode(PacketCodec.encode(null, action)).data());
     }
 }

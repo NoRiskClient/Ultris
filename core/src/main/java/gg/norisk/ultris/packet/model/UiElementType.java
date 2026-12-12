@@ -4,5 +4,13 @@ public enum UiElementType {
     TEXT,
     BUTTON,
     INPUT,
-    IMAGE
+    IMAGE,
+    CHECKBOX,
+    SLIDER,
+    DROPDOWN,
+    ITEM,
+    PROGRESS,
+    DIVIDER,
+    SPACER,
+    ROW
 }
