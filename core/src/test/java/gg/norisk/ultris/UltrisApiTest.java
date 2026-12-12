@@ -201,11 +201,13 @@ class UltrisApiTest {
                 .text("Pick one", new Color(255, 85, 85))
                 .input("amount", "How many?", 3)
                 .button("buy", "Buy")
+                .image("https://example.com/banner.webp", 200, 50)
                 .build();
-        assertEquals(List.of(UiElementType.TEXT, UiElementType.INPUT, UiElementType.BUTTON),
+        assertEquals(List.of(UiElementType.TEXT, UiElementType.INPUT, UiElementType.BUTTON, UiElementType.IMAGE),
                 screen.elements().stream().map(element -> element.type()).toList());
         assertEquals(screen, PacketCodec.decode(PacketCodec.encode(null, screen)).data());
         assertThrows(IllegalArgumentException.class, () -> ScreenPacket.builder("x").button("a", "A").input("a", "", 1));
+        assertThrows(IllegalArgumentException.class, () -> ScreenPacket.builder("x").image("http://example.com/a.webp", 10, 10));
 
         ScreenActionPacket action = new ScreenActionPacket("shop", "buy", Map.of("amount", "2"), false);
         assertEquals(action, PacketCodec.decode(PacketCodec.encode(null, action)).data());

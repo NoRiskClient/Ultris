@@ -45,15 +45,22 @@ public record ScreenPacket(String id, String title, List<UiElement> elements) im
         }
 
         public Builder text(String text, Color color) {
-            return add(new UiElement(null, UiElementType.TEXT, text, color, 0));
+            return add(new UiElement(null, UiElementType.TEXT, text, color, 0, 0, 0));
         }
 
         public Builder button(String id, String label) {
-            return add(new UiElement(Objects.requireNonNull(id, "id"), UiElementType.BUTTON, label, null, 0));
+            return add(new UiElement(Objects.requireNonNull(id, "id"), UiElementType.BUTTON, label, null, 0, 0, 0));
         }
 
         public Builder input(String id, String placeholder, int maxLength) {
-            return add(new UiElement(Objects.requireNonNull(id, "id"), UiElementType.INPUT, placeholder, null, maxLength));
+            return add(new UiElement(Objects.requireNonNull(id, "id"), UiElementType.INPUT, placeholder, null, maxLength, 0, 0));
+        }
+
+        public Builder image(String url, int width, int height) {
+            if (!Objects.requireNonNull(url, "url").startsWith("https://")) {
+                throw new IllegalArgumentException("Image URLs must use https: " + url);
+            }
+            return add(new UiElement(null, UiElementType.IMAGE, url, null, 0, width, height));
         }
 
         public Builder add(UiElement element) {

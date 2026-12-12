@@ -202,11 +202,14 @@ UIs rendered by the client itself. Elements are stacked top to bottom in list or
 | `title` | str | Title above the elements. |
 | `elements` | `UiElement[]` | Top to bottom. |
 
-`UiElement` on the wire: `{ id: str\|nil, type: "TEXT" \| "BUTTON" \| "INPUT", text: str, color: {r,g,b}\|nil, maxLength: int }`. `text` is the line for `TEXT`, the label for `BUTTON` and the placeholder for `INPUT`. `color` only applies to `TEXT`, `maxLength` only to `INPUT`. Clients skip elements with an unknown or `nil` type.
+`UiElement` on the wire: `{ id: str\|nil, type: "TEXT" \| "BUTTON" \| "INPUT" \| "IMAGE", text: str, color: {r,g,b}\|nil, maxLength: int, width: int, height: int }`. `text` is the line for `TEXT`, the label for `BUTTON`, the placeholder for `INPUT` and the image URL for `IMAGE`. `color` only applies to `TEXT`, `maxLength` only to `INPUT`, `width` and `height` (GUI pixels) only to `IMAGE`. Clients skip elements with an unknown or `nil` type.
+
+`IMAGE` URLs must use `https` and point to a WebP file of at most 2 MB. The client checks the file header and shows nothing for anything else, for hosts that are an IP address or `localhost`, and while the image is still loading. The client fetches the URL itself, so the image host sees the player's IP address.
 
 ```java
 player.send(ScreenPacket.builder("shop")
         .title("Shop")
+        .image("https://cdn.example.com/shop-banner.webp", 200, 50)
         .text("Pick an item", new Color(255, 170, 0))
         .input("amount", "How many?", 3)
         .button("buy", "Buy")

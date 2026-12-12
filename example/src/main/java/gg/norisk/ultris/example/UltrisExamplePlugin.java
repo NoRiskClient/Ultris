@@ -155,6 +155,7 @@ public final class UltrisExamplePlugin extends JavaPlugin implements Listener {
     private void screen(NrcBukkitPlayer player) {
         player.send(ScreenPacket.builder("example")
                 .title("Ultris")
+                .image("https://www.gstatic.com/webp/gallery/1.webp", 200, 133)
                 .text("Rendered by the client", new Color(85, 212, 255))
                 .input("name", "Your name", 16)
                 .button("greet", "Greet me")
