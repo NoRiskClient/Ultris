@@ -40,6 +40,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - run: ./gradlew build
       - env:
+          NORISK_NEXUS_USERNAME: ${{ secrets.NORISK_NEXUS_USERNAME }}
+          NORISK_NEXUS_PASSWORD: ${{ secrets.NORISK_NEXUS_PASSWORD }}
+        run: ./gradlew publishAllPublicationsToNoriskRepository
+      - env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.version.outputs.version }}
         run: |

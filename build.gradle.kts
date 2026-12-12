@@ -72,7 +72,13 @@ subprojects {
     publishing {
         publications.create<MavenPublication>("maven") {
             artifactId = "${rootProject.name}-${project.name}"
-            from(components["java"])
+            if (project.name == "core") {
+                from(components["java"])
+            } else {
+                artifact(layout.buildDirectory.file("libs/${rootProject.name}-${project.name}-${project.version}.jar")) {
+                    builtBy(tasks.named("assemble"))
+                }
+            }
             pom {
                 name = "${rootProject.name}-${project.name}"
                 description = "Loader- and version-independent server API for the NoRisk Client"
@@ -83,16 +89,18 @@ subprojects {
             }
         }
         repositories {
-            listOf("production" to "norisk-production", "dev" to "maven-releases").forEach { (repoName, path) ->
-                maven {
-                    name = repoName
-                    url = uri("https://maven.norisk.gg/repository/$path/")
-                    credentials {
-                        username = System.getenv("NORISK_NEXUS_USERNAME") ?: project.findProperty("noriskMavenUsername")?.toString()
-                        password = System.getenv("NORISK_NEXUS_PASSWORD") ?: project.findProperty("noriskMavenPassword")?.toString()
-                    }
+            maven {
+                name = "norisk"
+                url = uri("https://maven.norisk.gg/repository/maven-releases/")
+                credentials {
+                    username = System.getenv("NORISK_NEXUS_USERNAME") ?: project.findProperty("noriskMavenUsername")?.toString()
+                    password = System.getenv("NORISK_NEXUS_PASSWORD") ?: project.findProperty("noriskMavenPassword")?.toString()
                 }
             }
         }
+    }
+
+    tasks.withType<AbstractPublishToMaven>().configureEach {
+        enabled = project.name != "example"
     }
 }
