@@ -53,7 +53,7 @@ player.send(new ToastPacket("Kill", "You eliminated Steve", true, true, steveUui
 
 ### `gamemode` <span class="badge s2c">S → C</span>
 
-`GamemodePacket`: overrides the gamemode text the client displays (Discord RPC, HUD).
+`GamemodePacket`: overrides the gamemode text the client displays (Discord RPC, friends list). Send an empty string to clear it.
 
 | Field | Type |
 |---|---|
@@ -94,6 +94,8 @@ player.send(new ModuleActivatePacket(List.of(Module.FULL_BRIGHT, Module.ZOOM)));
 | `name` | str | Label shown on the wheel. |
 | `command` | str | Command executed on click, e.g. `"/spawn"`. |
 
+Sending an entry with the same `name` replaces it. `wheel_remove` (`WheelRemovePacket(name)`) removes one entry, `wheel_reset` (`WheelResetPacket()`) removes all server entries.
+
 ### `inputbar` <span class="badge s2c">S → C</span>
 
 `InputbarPacket`: opens a text prompt. Send it via `request(...)` to get the answer.
@@ -132,6 +134,8 @@ player.request(new InputbarPacket("Nickname", "Type here", 16), InputbarResponse
 ```java
 player.send(new MarkerPacket(new Coordinates(100.5, 64, -20.5), Dimension.OVERWORLD, new Color(85, 212, 255)));
 ```
+
+`marker_remove` (`MarkerRemovePacket(coordinates, dimension)`) removes the marker at that block, `marker_reset` (`MarkerResetPacket()`) removes all of them.
 
 ### `npc_cosmetics` <span class="badge s2c">S → C</span>
 
@@ -355,6 +359,29 @@ api.on(PlayerActionPacket.class, (nrc, action) -> {
 | `color` | `{ r, g, b }` | Wall colour. |
 
 `border_remove` (`BorderRemovePacket(id)`) and `border_reset` (`BorderResetPacket()`) remove them.
+
+## Removing things
+
+Everything a server adds is dropped when the player leaves the server. To undo it earlier:
+
+| Added with | Removed with |
+|---|---|
+| `gamemode` | `gamemode` with an empty string |
+| `module_deactivate` | `module_activate` |
+| `wheel` | `wheel_remove`, `wheel_reset` |
+| `marker` | `marker_remove`, `marker_reset` |
+| `npc_cosmetics` | `npc_cosmetics` with an empty list |
+| `npc_emote` | `npc_emote` with `playing = false` |
+| `screen` | `screen_close` |
+| `glow` | `glow_remove`, `glow_reset` |
+| `cooldown` | `cooldown_remove`, `cooldown_reset`, or it runs out |
+| `waypoint` | `waypoint_remove`, `waypoint_reset` |
+| `team` | `team` with an empty list |
+| `server_rules` | `server_rules` with `maxBrightness = nil`, `disableChunkReload = false` |
+| `packet_enrichment` | `packet_enrichment` with `enabled = false` |
+| `border` | `border_remove`, `border_reset` |
+
+`toast` and `inputbar` disappear on their own.
 
 ## Registering your own packets
 

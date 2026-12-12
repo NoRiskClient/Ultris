@@ -19,6 +19,10 @@ import gg.norisk.ultris.packet.s2c.ScreenClosePacket;
 import gg.norisk.ultris.packet.s2c.ScreenPacket;
 import gg.norisk.ultris.packet.s2c.ToastPacket;
 import gg.norisk.ultris.packet.s2c.WheelPacket;
+import gg.norisk.ultris.packet.s2c.MarkerRemovePacket;
+import gg.norisk.ultris.packet.s2c.MarkerResetPacket;
+import gg.norisk.ultris.packet.s2c.WheelRemovePacket;
+import gg.norisk.ultris.packet.s2c.WheelResetPacket;
 import gg.norisk.ultris.packet.s2c.BorderPacket;
 import gg.norisk.ultris.packet.s2c.BorderRemovePacket;
 import gg.norisk.ultris.packet.s2c.BorderResetPacket;
@@ -86,7 +90,11 @@ public final class PacketRegistry {
             PlayerActionPacket.class,
             BorderPacket.class,
             BorderRemovePacket.class,
-            BorderResetPacket.class
+            BorderResetPacket.class,
+            MarkerRemovePacket.class,
+            MarkerResetPacket.class,
+            WheelRemovePacket.class,
+            WheelResetPacket.class
     );
 
     static {

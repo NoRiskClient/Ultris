@@ -22,6 +22,8 @@ import gg.norisk.ultris.packet.s2c.ServerRulesPacket;
 import gg.norisk.ultris.packet.s2c.TeamPacket;
 import gg.norisk.ultris.packet.s2c.WaypointPacket;
 import gg.norisk.ultris.packet.s2c.WaypointResetPacket;
+import gg.norisk.ultris.packet.s2c.WheelResetPacket;
+import gg.norisk.ultris.packet.s2c.MarkerResetPacket;
 import gg.norisk.ultris.packet.s2c.GamemodePacket;
 import gg.norisk.ultris.packet.s2c.InputbarPacket;
 import gg.norisk.ultris.packet.s2c.ModuleDeactivatePacket;
@@ -111,6 +113,8 @@ public final class UltrisExamplePlugin extends JavaPlugin implements Listener {
                         player.send(new ServerRulesPacket(null, false));
                         player.send(new PacketEnrichmentPacket(false));
                         player.send(new BorderResetPacket());
+                        player.send(new WheelResetPacket());
+                        player.send(new MarkerResetPacket());
                     }
                     case "all" -> {
                         toast(player);

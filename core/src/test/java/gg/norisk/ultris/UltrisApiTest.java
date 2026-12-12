@@ -18,6 +18,10 @@ import gg.norisk.ultris.packet.s2c.PacketEnrichmentPacket;
 import gg.norisk.ultris.packet.s2c.ServerRulesPacket;
 import gg.norisk.ultris.packet.s2c.TeamPacket;
 import gg.norisk.ultris.packet.s2c.WaypointPacket;
+import gg.norisk.ultris.packet.s2c.MarkerRemovePacket;
+import gg.norisk.ultris.packet.s2c.MarkerResetPacket;
+import gg.norisk.ultris.packet.s2c.WheelRemovePacket;
+import gg.norisk.ultris.packet.s2c.WheelResetPacket;
 import gg.norisk.ultris.packet.model.InstalledMod;
 import gg.norisk.ultris.packet.model.ModType;
 import gg.norisk.ultris.packet.model.UiElementType;
@@ -68,7 +72,7 @@ class UltrisApiTest {
 
     @Test
     void builtInPacketsAreRegisteredWithoutClasspathScanning() {
-        assertEquals(34, PacketRegistry.types().size());
+        assertEquals(38, PacketRegistry.types().size());
         assertEquals("handshake_response", PacketRegistry.typeOf(HandshakeResponsePacket.class));
         assertEquals("marker", PacketRegistry.typeOf(MarkerPacket.class));
         assertEquals("module_activate", PacketRegistry.typeOf(ModuleActivatePacket.class));
@@ -225,6 +229,10 @@ class UltrisApiTest {
         List<Packet> packets = List.of(
                 new GlowPacket(UUID.randomUUID(), new Color(255, 0, 0)),
                 new GlowResetPacket(),
+                new WheelRemovePacket("Spawn"),
+                new WheelResetPacket(),
+                new MarkerRemovePacket(new Coordinates(1, 64, 2), Dimension.NETHER),
+                new MarkerResetPacket(),
                 new CooldownPacket("pearl", "Ender Pearl", 15_000, "minecraft:ender_pearl"),
                 new WaypointPacket("base", "Base", new Coordinates(1, 64, 2), Dimension.OVERWORLD, new Color(0, 255, 0)),
                 new TeamPacket(List.of(new TeamMember(UUID.randomUUID(), "Steve", new Color(0, 0, 255), null))),
