@@ -18,22 +18,10 @@
 
 ## What you get
 
-- **Handshake**: server announces its protocol, client replies with its metadata, server accepts or rejects with a readable warning.
-- **Packets**: toasts, action-wheel entries, gamemode override, module deactivation, input prompts with typed responses.
-- **Request / response**: `player.request(new InputbarPacket(...), InputbarResponsePacket.class)` returns a `CompletableFuture`.
-- **Platform APIs**: `UltrisBukkitApi`, `UltrisVelocityApi`, `UltrisBungeeApi`, `UltrisFabricApi`, `UltrisNeoForgeApi` and `UltrisForgeApi` speak the native player type of each platform. `UltrisApi` underneath is shared and UUID based.
-
-## Modules
-
-| Artifact | Runs on | Notes |
-|---|---|---|
-| `ultris-core` | anywhere | Pure Java, no server dependency. `UltrisApi`, packets, codec. |
-| `ultris-bukkit` | Paper, Spigot, Purpur, Folia… | `UltrisBukkitApi`, one jar for every Bukkit fork. |
-| `ultris-velocity` | Velocity 3.x | `UltrisVelocityApi` |
-| `ultris-bungeecord` | BungeeCord, Waterfall | `UltrisBungeeApi` |
-| `ultris-fabric-1.20.1`, `ultris-fabric-1.20.5` | Fabric 1.20.1 to 1.20.4, 1.20.5+ | `UltrisFabricApi`, dedicated server only. |
-| `ultris-neoforge-1.21.1`, `ultris-neoforge-1.21.11` | NeoForge 1.21.1 to 1.21.10, 1.21.11+ | `UltrisNeoForgeApi`, dedicated server only. |
-| `ultris-forge-1.20.1`, `ultris-forge-1.21.10` | Forge 1.20.1, 1.21.10+ | `UltrisForgeApi`, dedicated server only. |
+- **Handshake**: the server announces its protocol, the client answers with its metadata, the server accepts or logs a warning.
+- **Packets**: toasts, prompts, screens, action wheel, markers, waypoints, borders, glow, teams, cooldowns, NPC cosmetics, module locks, server rules, anticheat reports. See [Packets](packets.md).
+- **Request / response**: `nrc.request(new InputbarPacket(...), InputbarResponsePacket.class)` returns a `CompletableFuture`.
+- **Platform APIs** with native player types for Bukkit (Paper, Spigot, Purpur, Folia), Velocity, BungeeCord (Waterfall), Fabric, NeoForge and Forge. Mod loader adapters are dedicated server only. `ultris-core` underneath is pure Java and UUID based.
 
 ## Sixty second example
 

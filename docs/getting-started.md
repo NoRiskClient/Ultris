@@ -2,7 +2,7 @@
 
 ## 1. Install the adapter
 
-Drop the jar for your platform into `plugins/` or `mods/`. It registers the `ultris:nrc` channel, runs the handshake and exposes the API to other plugins.
+Drop the jar for your platform into `plugins/` or `mods/`. It owns the `ultris:nrc` channel, runs the handshake and exposes the API.
 
 | Platform | Jar | Needs |
 |---|---|---|
@@ -18,7 +18,7 @@ Drop the jar for your platform into `plugins/` or `mods/`. It registers the `ult
 
 ## 2. Depend on the module for your platform
 
-Compile against the adapter module of your platform. It pulls `core` in transitively. **Never shade any of it**, the adapter jar already ships and shares the classes.
+Compile against your platform's adapter module, it pulls in `core`. **Never shade any of it**: the adapter jar already ships the classes.
 
 <!-- tabs:start -->
 
@@ -26,7 +26,7 @@ Compile against the adapter module of your platform. It pulls `core` in transiti
 
 ```kotlin
 repositories {
-    maven("https://maven.norisk.gg/repository/norisk-production/")
+    maven("https://maven.norisk.gg/repository/maven-releases/")
 }
 
 dependencies {
@@ -38,7 +38,7 @@ dependencies {
 
 ```groovy
 repositories {
-    maven { url 'https://maven.norisk.gg/repository/norisk-production/' }
+    maven { url 'https://maven.norisk.gg/repository/maven-releases/' }
 }
 
 dependencies {
@@ -51,7 +51,7 @@ dependencies {
 ```xml
 <repository>
     <id>norisk</id>
-    <url>https://maven.norisk.gg/repository/norisk-production/</url>
+    <url>https://maven.norisk.gg/repository/maven-releases/</url>
 </repository>
 
 <dependency>
@@ -64,7 +64,7 @@ dependencies {
 
 <!-- tabs:end -->
 
-Artifact per platform: `ultris-bukkit`, `ultris-velocity`, `ultris-bungeecord`, `ultris-fabric-<mc>`, `ultris-neoforge-<mc>`, `ultris-forge-<mc>` where `<mc>` is the lowest Minecraft version of the jar. Every loader jar of one loader exposes the same API. Platform-neutral code depends on `ultris-core` only.
+Artifacts: `ultris-bukkit`, `ultris-velocity`, `ultris-bungeecord`, `ultris-fabric-<mc>`, `ultris-neoforge-<mc>`, `ultris-forge-<mc>`. `<mc>` is the lowest Minecraft version of the jar. All jars of one loader expose the same API. Platform-neutral code depends on `ultris-core` only.
 
 ## 3. Declare the load order
 
@@ -128,36 +128,23 @@ side = "SERVER"
 
 ## 4. Use the platform API
 
-Each adapter exposes a `Ultris<Platform>Api` whose players wrap the native player type. Bukkit shown, the others are in [Platform APIs](platform-apis.md).
+Each adapter exposes a `Ultris<Platform>Api` with native player types. Bukkit shown, the others are in [Platform APIs](platform-apis.md). Shared code uses the UUID based [`UltrisApi`](api.md).
 
 ```java
-UltrisBukkitApi api = UltrisBukkitApi.get();
-
-api.onJoin(nrc -> {
-    Player player = nrc.player();
-    HandshakeResponsePacket meta = nrc.handshake();
-    getLogger().info(player.getName() + " joined with NRC " + meta.clientVersion() + " on " + meta.loader());
-    nrc.send(new GamemodePacket("Bedwars"));
-});
-
-api.player(player).ifPresent(nrc ->
-    nrc.request(new InputbarPacket("Team name", "Enter a name", 16), InputbarResponsePacket.class)
-       .thenAccept(reply -> { if (!reply.canceled()) rename(reply.input()); }));
+@EventHandler
+public void onJoin(PlayerJoinEvent event) {
+    UltrisBukkitApi.get().getNrc(event.getPlayer()).thenAccept(opt -> opt.ifPresent(nrc -> {
+        HandshakeResponsePacket meta = nrc.handshake();
+        getLogger().info(nrc.player().getName() + " joined with NRC " + meta.clientVersion() + " on " + meta.loader());
+        nrc.send(new GamemodePacket("Bedwars"));
+        nrc.request(new InputbarPacket("Team name", "Enter a name", 16), InputbarResponsePacket.class)
+           .thenAccept(reply -> { if (!reply.canceled()) rename(reply.input()); });
+    }));
+}
 ```
 
-Code shared between platforms uses [`UltrisApi`](api.md) instead, which works with UUIDs.
+`getNrc` waits up to 10 s for the handshake and completes empty for players without NoRisk Client.
 
-`get()` throws `IllegalStateException` when the adapter is missing or not enabled yet, so call it from `onEnable` or later, never from a static initializer.
+`get()` throws `IllegalStateException` when the adapter is missing or not enabled yet. Call it from `onEnable` or later, never from a static initializer.
 
-## 5. Threading
-
-Handlers run on the thread that delivered the plugin message.
-
-| Platform | Thread |
-|---|---|
-| Bukkit | main server thread |
-| Fabric, NeoForge, Forge | server thread |
-| Velocity | event executor |
-| BungeeCord | netty I/O thread |
-
-`request(...)` futures complete on the thread the reply arrived on. On proxies, hop to the scheduler before touching connection state.
+Handlers run on the thread that delivered the message, see [Threading](api.md#threading). On proxies, hop to the scheduler before touching connection state.

@@ -1,19 +1,20 @@
 # Implementing a Client
 
-Checklist for the client side (NoRisk Client or any mod that wants to speak the protocol). The reference implementation lives in the NoRisk Client repository under `compat/src/main/kotlin/gg/norisk/compat/serverapi` (protocol, MessagePack codec, handshake, transport per Minecraft version) with the feature handlers in `client/src/main/kotlin/gg/norisk/client/v2/serverapi`.
+Checklist for any client that wants to speak the protocol. The reference is the NoRisk Client repository: protocol, codec, handshake and transports in `compat/src/main/kotlin/gg/norisk/compat/serverapi`, feature handlers in `client/src/main/kotlin/gg/norisk/client/v2/serverapi`.
 
-1. **Register the channel** `ultris:nrc` via `minecraft:register` (`REGISTER` on 1.12 and older) right after login. Nothing happens until you do.
-2. **Wait for `handshake`.** Read `supportedProtocolVersions`. Pick the highest one you implement.
-3. **Reply with `handshake_response`.** `protocolVersion` = the one you picked, plus `clientVersion`, `minecraftVersion`, `loader`. If you implement none of the listed versions, stay silent or reply anyway and show the `outdated_protocol` message the server sends back.
-4. **Handle `outdated_protocol`.** Show `message` to the player, stop processing the channel for this session.
-5. **Handle packets.** Decode the envelope, switch on `type`, ignore unknown types and unknown keys.
-6. **Answer requests.** If the envelope `id` is non-nil, send your reply with the **same** `id`. For `inputbar` the reply is `inputbar_response`. For anything without a dedicated answer send `ack`.
-7. **Answer `installed_mods`** with `installed_mods_response` listing every loaded mod, echoing the request `id`.
-8. **Render `screen`** as a native screen, send `screen_action` on button clicks and on close, close it on `screen_close`.
-9. **Send `nrcPlus`** in `handshake_response`.
-10. **Draw the feature packets** (`glow`, `cooldown`, `waypoint`, `team`, `border`), enforce `server_rules`, and send `player_action` only after `packet_enrichment` turned it on. Drop all of them when the player leaves.
+1. **Register `ultris:nrc`** via `minecraft:register` (`REGISTER` on 1.12 and older) right after login. Nothing happens before that.
+2. **Wait for `handshake`.** Pick the highest version in `supportedProtocolVersions` that you implement.
+3. **Reply `handshake_response`** with that `protocolVersion`, `clientVersion`, `minecraftVersion`, `loader` and `nrcPlus`. If you implement no listed version, stay silent. The server rejects unsupported versions without a reply.
+4. **Handle packets.** Decode the [envelope](protocol.md#envelope), switch on `type`, ignore unknown types and keys.
+5. **Answer requests.** A non-nil envelope `id` is a request. Reply with the same `id`: `inputbar_response` for `inputbar`, `installed_mods_response` (every loaded mod) for `installed_mods`, `ack` for anything else.
+6. **Render `screen`** natively. Send `screen_action` on button clicks and on close. Close it on `screen_close`.
+7. **Draw the feature packets** (`glow`, `cooldown`, `waypoint`, `team`, `border`, …) and enforce `server_rules`.
+8. **Send `player_action`** only after `packet_enrichment` turned it on.
+9. **Drop everything** the server added when the player leaves.
 
-## Kotlin sketch (kotlinx-serialization + msgpack)
+Field names on the wire are the Java record component names in [Packets](packets.md). Any MessagePack library works.
+
+## Kotlin sketch
 
 ```kotlin
 @Serializable
@@ -25,20 +26,19 @@ data class HandshakeResponse(
     val clientVersion: String,
     val minecraftVersion: String,
     val loader: String,
+    val nrcPlus: Boolean,
 )
 
 fun onHandshake(envelope: Envelope) {
     val supported = envelope.data["supportedProtocolVersions"]!!.jsonArray.map { it.jsonPrimitive.int }
     val chosen = supported.filter { it in IMPLEMENTED }.maxOrNull() ?: return
-    send("handshake_response", null, HandshakeResponse(chosen, NRC_VERSION, MC_VERSION, LOADER))
+    send("handshake_response", null, HandshakeResponse(chosen, NRC_VERSION, MC_VERSION, LOADER, NRC_PLUS))
 }
 ```
 
-Any MessagePack library works, the envelope is a plain map. Field names are exactly the Java record component names listed in [Packets](packets.md).
+## Details: wire example
 
-## Wire example
-
-`handshake` as the server sends it, hex dump of the MessagePack:
+`handshake` as the server sends it, MessagePack hex dump:
 
 ```
 83                       map(3)

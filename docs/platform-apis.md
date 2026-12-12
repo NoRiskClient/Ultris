@@ -1,39 +1,34 @@
 # Platform APIs
 
-Every adapter ships a developer API that mirrors [`UltrisApi`](api.md) but speaks the platform's own player type. The shape is identical on all six platforms:
+Every adapter ships an API that mirrors the [Core API](api.md) with the platform's own player type. Use `UltrisApi` only for code shared across platforms, tests and tooling.
+
+| Platform | Package `gg.norisk.ultris.…` | Facade | Wrapper | `player()` returns |
+|---|---|---|---|---|
+| Bukkit, Paper, Spigot | `bukkit` | `UltrisBukkitApi` | `NrcBukkitPlayer` | `org.bukkit.entity.Player` via `Bukkit.getPlayer(uuid)` |
+| Velocity | `velocity` | `UltrisVelocityApi` | `NrcVelocityPlayer` | `Optional<com.velocitypowered.api.proxy.Player>` via `ProxyServer.getPlayer(uuid)` |
+| BungeeCord, Waterfall | `bungeecord` | `UltrisBungeeApi` | `NrcBungeePlayer` | `ProxiedPlayer` via `ProxyServer.getInstance().getPlayer(uuid)`, alias `proxiedPlayer()` |
+| Fabric | `fabric` | `UltrisFabricApi` | `NrcFabricPlayer` | `ServerPlayer` from the running `MinecraftServer` |
+| NeoForge | `neoforge` | `UltrisNeoForgeApi` | `NrcNeoForgePlayer` | `ServerPlayer` via `ServerLifecycleHooks.getCurrentServer()` |
+| Forge | `forge` | `UltrisForgeApi` | `NrcForgePlayer` | `ServerPlayer` via `ServerLifecycleHooks.getCurrentServer()` |
+
+`player()` is `null` (or empty on Velocity) once the player has left.
+
+## Shared shape
+
+**Facade** `Ultris<Platform>Api`:
 
 | Method | Description |
 |---|---|
-| `static Ultris<Platform>Api get()` | The running facade. Throws `IllegalStateException` when the adapter plugin or mod is not loaded. |
-| `CompletableFuture<Optional<Nrc<Platform>Player>> getNrc(<NativePlayer>)` | Session lookup by native player object (completes within 10 s). |
-| `CompletableFuture<Optional<Nrc<Platform>Player>> getNrc(UUID)` | Session lookup by id (completes within 10 s). |
-| `CompletableFuture<Boolean> isNrc(<NativePlayer>)` / `isNrc(UUID)` | Whether the handshake was accepted (completes within 10 s). |
-| `<T extends Packet> void on(Class<T>, BiConsumer<Nrc<Platform>Player, T>)` | Packet listener. |
+| `static get()` | The running facade. Throws `IllegalStateException` when the adapter is not loaded. |
+| `getNrc(<NativePlayer>)`, `getNrc(UUID)` | `CompletableFuture<Optional<Nrc<Platform>Player>>`. Waits up to 10 s for the handshake. |
+| `isNrc(<NativePlayer>)`, `isNrc(UUID)` | `CompletableFuture<Boolean>`, whether the handshake was accepted. Same 10 s wait. |
+| `<T extends Packet> on(Class<T>, BiConsumer<Nrc<Platform>Player, T>)` | Packet listener. |
 
-And every `Nrc<Platform>Player` wrapper offers:
+**Wrapper** `Nrc<Platform>Player`: `player()`, `handle()` (the core `NrcPlayer`), `uuid()`, `handshake()`, `protocolVersion()`, `hasNrcPlus()`, `mods()`, `send(Packet)`, `request(Packet, Class<R>)`. All but `player()` and `handle()` delegate to [`NrcPlayer`](api.md#nrcplayer). Wrappers are value objects: two wrappers for the same UUID are equal.
 
-| Method | Description |
-|---|---|
-| `player()` | The native player object. Nullable on Bukkit, Bungee, Fabric, NeoForge and Forge when the player already left, `Optional` on Velocity. |
-| `NrcPlayer handle()` | The underlying core session. |
-| `UUID uuid()` | Player id. |
-| `HandshakeResponsePacket handshake()` | Client metadata. |
-| `int protocolVersion()` | Negotiated protocol. |
-| `boolean hasNrcPlus()` | Whether the player has NoRisk Client+, from the handshake. |
-| `CompletableFuture<List<InstalledMod>> mods()` | Requests the loaded mods with `installed_mods`, completes with the `installed_mods_response`. |
-| `void send(Packet)` | Fire and forget. |
-| `<R extends Packet> CompletableFuture<R> request(Packet, Class<R>)` | Request with typed reply, 30 s timeout. |
+Dependencies and load order: [Getting Started](getting-started.md). Threads: [Core API](api.md#threading).
 
-Wrappers are value objects: two wrappers for the same UUID are equal, and creating one is free.
-
-## Bukkit, Paper, Spigot
-
-Package `gg.norisk.ultris.bukkit`. Depend on `gg.norisk:ultris-bukkit` and `depend: [ Ultris ]`.
-
-| Type | Native |
-|---|---|
-| `UltrisBukkitApi` | `org.bukkit.entity.Player` |
-| `NrcBukkitPlayer.player()` | `Player`, resolved through `Bukkit.getPlayer(uuid)` |
+## Bukkit
 
 ```java
 public final class MyPlugin extends JavaPlugin {
@@ -54,16 +49,9 @@ public final class MyPlugin extends JavaPlugin {
 }
 ```
 
-Handlers run on the main thread. Replies to `request` arrive on the main thread too, but keep the scheduler hop if you chain async work.
+Handlers and replies run on the main thread. Keep the scheduler hop if you chain async work.
 
 ## Velocity
-
-Package `gg.norisk.ultris.velocity`. Depend on `gg.norisk:ultris-velocity` and `@Dependency(id = "ultris")`.
-
-| Type | Native |
-|---|---|
-| `UltrisVelocityApi` | `com.velocitypowered.api.proxy.Player` |
-| `NrcVelocityPlayer.player()` | `Optional<Player>` through `ProxyServer.getPlayer(uuid)` |
 
 ```java
 @Plugin(id = "myplugin", dependencies = @Dependency(id = "ultris"))
@@ -78,16 +66,9 @@ public final class MyPlugin {
 }
 ```
 
-Handlers run on Velocity's event executor. Messages are not marked handled, so a backend adapter still sees them.
+Messages are not marked handled, so a backend adapter still sees them.
 
-## BungeeCord, Waterfall
-
-Package `gg.norisk.ultris.bungeecord`. Depend on `gg.norisk:ultris-bungeecord` and `depends: [ Ultris ]`.
-
-| Type | Native |
-|---|---|
-| `UltrisBungeeApi` | `net.md_5.bungee.api.connection.ProxiedPlayer` |
-| `NrcBungeePlayer.player()` / `proxiedPlayer()` | `ProxiedPlayer` through `ProxyServer.getInstance().getPlayer(uuid)` |
+## BungeeCord
 
 ```java
 public final class MyBungeePlugin extends Plugin {
@@ -105,13 +86,6 @@ Handlers run on netty threads. Schedule through `ProxyServer.getScheduler()` bef
 
 ## Fabric
 
-Package `gg.norisk.ultris.fabric`. Depend on the mod jar in your dev environment and declare `"ultris": "*"` in `fabric.mod.json`.
-
-| Type | Native |
-|---|---|
-| `UltrisFabricApi` | `net.minecraft.server.level.ServerPlayer` |
-| `NrcFabricPlayer.player()` | `ServerPlayer` through the running `MinecraftServer` player list |
-
 ```java
 public final class MyMod implements DedicatedServerModInitializer {
 
@@ -124,16 +98,9 @@ public final class MyMod implements DedicatedServerModInitializer {
 }
 ```
 
-`UltrisFabricApi.get()` is available after the adapter's `onInitializeServer` ran, so call it from your own initializer or later, never from a static initializer.
+`get()` works after the adapter's `onInitializeServer` ran. Call it from your own initializer or later, never from a static initializer.
 
-## NeoForge
-
-Package `gg.norisk.ultris.neoforge`. Depend on the mod jar and add `ultris` as a required dependency in `neoforge.mods.toml`.
-
-| Type | Native |
-|---|---|
-| `UltrisNeoForgeApi` | `net.minecraft.server.level.ServerPlayer` |
-| `NrcNeoForgePlayer.player()` | `ServerPlayer` through `ServerLifecycleHooks.getCurrentServer()` |
+## NeoForge and Forge
 
 ```java
 @Mod("mymod")
@@ -148,28 +115,4 @@ public final class MyMod {
 }
 ```
 
-The adapter creates its API in its mod constructor. Because mod construction order is not guaranteed, resolve `get()` from a lifecycle event as shown, not from your own constructor.
-
-## Forge
-
-Package `gg.norisk.ultris.forge`. Depend on the mod jar and add `ultris` as a mandatory dependency in `mods.toml`.
-
-| Type | Native |
-|---|---|
-| `UltrisForgeApi` | `net.minecraft.server.level.ServerPlayer` |
-| `NrcForgePlayer.player()` | `ServerPlayer` through `ServerLifecycleHooks.getCurrentServer()` |
-
-```java
-@Mod("mymod")
-public final class MyMod {
-
-    public MyMod() {
-        MinecraftForge.EVENT_BUS.addListener((ServerStartedEvent event) -> {
-            UltrisForgeApi api = UltrisForgeApi.get();
-            api.on(AckPacket.class, (nrc, ack) -> LOGGER.info("{} acked", nrc.player().getGameProfile().getName()));
-        });
-    }
-}
-```
-
-Same construction-order note as NeoForge.
+On Forge use `MinecraftForge.EVENT_BUS` and `UltrisForgeApi`. The adapter creates its API in its mod constructor, and mod construction order is not guaranteed. So call `get()` from a lifecycle event as shown, not from your own constructor.

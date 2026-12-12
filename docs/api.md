@@ -1,54 +1,30 @@
 # Core API
 
-Everything in this page lives in `gg.norisk.ultris` and works the same on every platform. It deals in UUIDs only. If you write a plugin for one specific platform, the [Platform APIs](platform-apis.md) wrap the same calls with native player types and are usually the better entry point.
-
-## Which API to pick
-
-| You are writing | Use | Player type |
-|---|---|---|
-| A Paper / Spigot plugin | `UltrisBukkitApi` | `NrcBukkitPlayer` wrapping `org.bukkit.entity.Player` |
-| A Velocity plugin | `UltrisVelocityApi` | `NrcVelocityPlayer` wrapping `com.velocitypowered.api.proxy.Player` |
-| A BungeeCord plugin | `UltrisBungeeApi` | `NrcBungeePlayer` wrapping `ProxiedPlayer` |
-| A Fabric mod | `UltrisFabricApi` | `NrcFabricPlayer` wrapping `ServerPlayer` |
-| A NeoForge mod | `UltrisNeoForgeApi` | `NrcNeoForgePlayer` wrapping `ServerPlayer` |
-| A Forge mod | `UltrisForgeApi` | `NrcForgePlayer` wrapping `ServerPlayer` |
-| Shared code across platforms, tests, tooling | `UltrisApi` | `NrcPlayer`, UUID based |
-
-Both layers see the same sessions. A player found through `UltrisBukkitApi` is the same session `UltrisApi.get().getNrc(uuid)` returns.
+Package `gg.norisk.ultris`. Works the same on every platform and deals in UUIDs only. For a plugin on one platform, the [Platform APIs](platform-apis.md) are usually the better entry point. Both layers share the same sessions.
 
 ## `UltrisApi`
 
-The core engine. One instance per server process, created by the platform adapter.
+The core engine. One instance per server process, created by the adapter.
 
 | Method | Description |
 |---|---|
-| `static UltrisApi get()` | The running instance. Throws `IllegalStateException` when no platform adapter is loaded. |
-| `static UltrisApi create(Platform)` | Creates the engine. Called once by the platform adapter, never by plugins. |
-| `CompletableFuture<Optional<NrcPlayer>> getNrc(UUID)` | Session lookup by id (completes within 10 s). |
-| `CompletableFuture<Boolean> isNrc(UUID)` | Whether that player has an accepted session (completes within 10 s). |
-| `<T extends Packet> void on(Class<T>, BiConsumer<NrcPlayer, T>)` | Handle incoming packets of one type. Not called for replies that matched a pending request. |
+| `static UltrisApi get()` | The running instance. Throws `IllegalStateException` when no adapter is loaded. |
+| `static UltrisApi create(Platform)` | Creates the engine. Called once by the adapter, never by plugins. |
+| `CompletableFuture<Optional<NrcPlayer>> getNrcPlayer(UUID)` | Session lookup. Waits up to 10 s for the handshake. |
+| `CompletableFuture<Boolean> isNrcPlayer(UUID)` | Whether the player has an accepted session. Same 10 s wait. |
+| `<T extends Packet> void onPacket(Class<T>, BiConsumer<NrcPlayer, T>)` | Handles incoming packets of one type. Not called for replies that matched a pending request. |
 
-Handler exceptions are caught and logged, one failing listener never breaks another.
+Handler exceptions are caught and logged. One failing handler never breaks another.
 
-### Adapter hooks
-
-Called by platform adapters only. Plugins never call these.
+**Adapter hooks.** Called by adapters only, never by plugins:
 
 | Method | When |
 |---|---|
-| `handleChannelRegistered(UUID)` | The client registered `ultris:nrc`, the server sends `handshake`. |
-| `handleMessage(UUID, byte[])` | Raw plugin message arrived on the channel. |
-| `handleQuit(UUID)` | Player disconnected. |
+| `handleChannelRegistered(UUID)` | The client registered `ultris:nrc`. Core sends `handshake`. |
+| `handleMessage(UUID, byte[])` | A raw plugin message arrived on the channel. |
+| `handleQuit(UUID)` | The player disconnected. |
 
-### Constants
-
-| Constant | Value |
-|---|---|
-| `CHANNEL` | `ultris:nrc` |
-| `PROTOCOL_VERSION` | `1` |
-| `SUPPORTED_PROTOCOL_VERSIONS` | `[1]` |
-| `API_VERSION` | `1.0.0` |
-| `REQUEST_TIMEOUT_SECONDS` | `30` |
+Constants (`CHANNEL`, `PROTOCOL_VERSION`, …) are listed in [Protocol](protocol.md#versioning).
 
 ## `NrcPlayer`
 
@@ -57,34 +33,42 @@ One accepted session.
 | Method | Description |
 |---|---|
 | `UUID uuid()` | Player id. |
-| `HandshakeResponsePacket handshake()` | Client version, Minecraft version, mod loader. |
+| `HandshakeResponsePacket handshake()` | Client version, Minecraft version, loader. |
 | `int protocolVersion()` | Protocol negotiated for this session. |
-| `boolean hasNrcPlus()` | Whether the player has NoRisk Client+, from the handshake. |
-| `CompletableFuture<List<InstalledMod>> mods()` | Requests the loaded mods with `installed_mods`, completes with the `installed_mods_response`. |
+| `boolean hasNrcPlus()` | Player has NoRisk Client+, from the handshake. |
+| `CompletableFuture<List<InstalledMod>> mods()` | Sends `installed_mods`, completes with the reply. |
 | `void send(Packet)` | Fire and forget. |
-| `<R extends Packet> CompletableFuture<R> request(Packet, Class<R>)` | Sends with a request id and completes with the reply. Fails with `TimeoutException` after 30 s, or `IllegalStateException` when the reply has another type. |
+| `<R extends Packet> CompletableFuture<R> request(Packet, Class<R>)` | Sends with a request id, completes with the reply. Fails with `TimeoutException` after 30 s, or `IllegalStateException` when the reply has another type. |
+
+```java
+UltrisApi api = UltrisApi.get();
+
+api.getNrcPlayer(uuid).thenAccept(opt -> opt.ifPresent(player -> {
+    HandshakeResponsePacket meta = player.handshake();
+    log.info(player.uuid() + " joined with NRC " + meta.clientVersion() + " on " + meta.loader());
+    player.send(new GamemodePacket("Lobby"));
+}));
+
+api.onPacket(InputbarResponsePacket.class, (player, response) -> {
+    if (!response.canceled()) log.info(player.uuid() + " typed " + response.input());
+});
+```
 
 ## Packets
 
-- `Packet`: marker interface. Every packet is a Java record implementing it.
-- `@NrcPacket`: annotation on the record. Without arguments the wire id is derived from the class name (`ModuleDeactivatePacket` becomes `module_deactivate`). Pass `@NrcPacket("myplugin:party_invite")` to set it explicitly.
-- `PacketRegistry.register(Class)`: binds an annotated record to its wire id. Built-in packets are registered on class load.
-- `PacketRegistry.register(String, Class)`: binds an explicit id.
-- `PacketCodec.encode(String requestId, Packet)` / `decode(byte[])`: MessagePack in and out. Only adapters and tests need these.
-- `java.awt.Color` fields serialize as `{r, g, b}`, `Coordinates` as `{x, y, z}`.
+| Type | Role |
+|---|---|
+| `Packet` | Marker interface. Every packet is a record implementing it. |
+| `@NrcPacket` | Annotation on the record. Without an argument the wire id comes from the class name (`ModuleDeactivatePacket` → `module_deactivate`). `@NrcPacket("myplugin:party_invite")` sets it. |
+| `PacketRegistry.register(Class)` | Binds an annotated record to its id. Built-ins are registered on class load. |
+| `PacketRegistry.register(String, Class)` | Binds an explicit id. |
+| `PacketCodec.encode(String requestId, Packet)` / `decode(byte[])` | MessagePack in and out. Only adapters and tests need these. |
 
-```java
-@NrcPacket("myplugin:party_invite")
-public record PartyInvitePacket(String from, UUID partyId) implements Packet {}
-
-PacketRegistry.register(PartyInvitePacket.class);
-```
-
-The full packet reference is in [Packets](packets.md).
+See [Packets](packets.md) for every packet and [custom packets](packets.md#registering-your-own-packets).
 
 ## `Platform`
 
-The single method an adapter implements so core can talk back to a client:
+The one method an adapter implements so core can reach a client. Everything inbound uses the adapter hooks above. See [Adding a Platform](adding-a-platform.md).
 
 ```java
 public interface Platform {
@@ -92,11 +76,9 @@ public interface Platform {
 }
 ```
 
-Everything inbound flows through the three adapter hooks above. See [Adding a Platform](adding-a-platform.md).
-
 ## Threading
 
-Handlers run on the thread that delivered the plugin message. Futures from `request(...)` complete on the thread that delivered the reply.
+Handlers run on the thread that delivered the plugin message. `request(...)` futures complete on the thread that delivered the reply.
 
 | Platform | Thread |
 |---|---|
@@ -106,19 +88,3 @@ Handlers run on the thread that delivered the plugin message. Futures from `requ
 | BungeeCord | netty I/O thread |
 
 On proxies, hop to the scheduler before touching player or server state.
-
-## Example with the core API
-
-```java
-UltrisApi api = UltrisApi.get();
-
-api.getNrc(uuid).thenAccept(opt -> opt.ifPresent(player -> {
-    HandshakeResponsePacket meta = player.handshake();
-    log.info(player.uuid() + " joined with NRC " + meta.clientVersion() + " on " + meta.loader());
-    player.send(new GamemodePacket("Lobby"));
-}));
-
-api.on(InputbarResponsePacket.class, (player, response) -> {
-    if (!response.canceled()) log.info(player.uuid() + " typed " + response.input());
-});
-```

@@ -1,10 +1,10 @@
 # Shipped Adapters
 
-An adapter is the plugin or mod you install on the server. It owns the plugin channel, boots the core engine, exposes the [platform API](platform-apis.md) and forwards three events into core. Every adapter has the same file layout:
+An adapter is the plugin or mod you install on the server. It owns the plugin channel, boots core, exposes the [platform API](platform-apis.md) and forwards three events into core. Every adapter has the same layout:
 
 ```
 <platform>/
-  Ultris<Platform>          entry point: plugin main class or mod initializer
+  Ultris<Platform>                entry point: plugin main class or mod initializer
   Ultris<Platform>Api             developer facade, static get()
   Nrc<Platform>Player             wrapper around NrcPlayer with the native player
   internal/<Platform>Platform     implements Platform.send(UUID, byte[])
@@ -12,89 +12,87 @@ An adapter is the plugin or mod you install on the server. It owns the plugin ch
   internal/listener/*             channel-registered, message, quit hooks
 ```
 
-`internal` packages are not API. Anything outside `internal` is stable.
+`internal` packages are not API. Everything outside them is stable.
 
-## Overview
+## Hooks
 
-| Module | Entry point | Facade | Channel-registered hook | Message hook | Quit hook |
-|---|---|---|---|---|---|
-| bukkit | `UltrisBukkit` | `UltrisBukkitApi` | `PlayerRegisterChannelEvent` | `IncomingMessageListener` | `PlayerQuitEvent` |
-| velocity | `UltrisVelocity` | `UltrisVelocityApi` | `PlayerChannelRegisterEvent` | `PluginMessageEvent` | `DisconnectEvent` |
-| bungeecord | `UltrisBungee` | `UltrisBungeeApi` | `PluginMessageEvent` tag `minecraft:register` or `REGISTER` | `PluginMessageEvent` | `PlayerDisconnectEvent` |
-| fabric | `UltrisFabric` | `UltrisFabricApi` | `S2CPlayChannelEvents.REGISTER` | `ServerPlayNetworking` receiver | `ServerPlayConnectionEvents.DISCONNECT` |
-| neoforge | `UltrisNeoForge` | `UltrisNeoForgeApi` | tick poll on `NetworkRegistry.hasChannel` | `RegisterPayloadHandlersEvent` registrar | `PlayerLoggedOutEvent` |
-| forge | `UltrisForge` | `UltrisForgeApi` | tick poll on `Channel.isRemotePresent` | `ChannelBuilder` payload channel | `PlayerLoggedOutEvent` |
+| Module | Entry point | Channel registered | Message | Quit |
+|---|---|---|---|---|
+| bukkit | `UltrisBukkit` | `PlayerRegisterChannelEvent` | `IncomingMessageListener` | `PlayerQuitEvent` |
+| velocity | `UltrisVelocity` | `PlayerChannelRegisterEvent` | `PluginMessageEvent` | `DisconnectEvent` |
+| bungeecord | `UltrisBungee` | `PluginMessageEvent` tag `minecraft:register` or `REGISTER` | `PluginMessageEvent` | `PlayerDisconnectEvent` |
+| fabric | `UltrisFabric` | `S2CPlayChannelEvents.REGISTER` | `ServerPlayNetworking` receiver | `ServerPlayConnectionEvents.DISCONNECT` |
+| neoforge | `UltrisNeoForge` | tick poll on `NetworkRegistry.hasChannel` | `RegisterPayloadHandlersEvent` registrar | `PlayerLoggedOutEvent` |
+| forge | `UltrisForge` | tick poll on `Channel.isRemotePresent` | `ChannelBuilder` payload channel (1.21.10), `EventNetworkChannel` (1.20.1) | `PlayerLoggedOutEvent` |
 
 ## Version ranges
 
-| Adapter | Bound to | Runs on | Why |
-|---|---|---|---|
-| bukkit | Bukkit API | 1.13 to latest, Java 17+ | The calls used exist since 1.7. Compiled against `paper-api 1.20.4` so Java 17 servers still load it. |
-| velocity | Velocity API 3 | every Velocity 3.x | Proxy API, no Minecraft version involved. |
-| bungeecord | Bungee API | every BungeeCord and Waterfall | Proxy API, handles both register tags. |
-| fabric | intermediary names | 1.21 to latest, one jar | Remapped to intermediary at build time, which survives Mojang renames such as `ResourceLocation` to `Identifier`. |
-| neoforge | Mojang names | 1.21.11 to latest | NeoForge runs with Mojang names, a class rename breaks the jar. `Identifier` exists from 1.21.11. |
-| forge | Mojang names | 1.21.10 until Forge adopts the `Identifier` rename | Same as NeoForge, one line to update when it happens. |
+| Jar | Runs on | Bound to |
+|---|---|---|
+| `ultris-bukkit` | Bukkit API 1.13+, Java 17+ | Bukkit API. Calls used exist since 1.7. Compiled against `paper-api 1.20.4` so Java 17 servers load it. |
+| `ultris-velocity` | Velocity 3.x | Proxy API, no Minecraft version involved. |
+| `ultris-bungeecord` | every BungeeCord and Waterfall | Proxy API. |
+| `ultris-fabric-1.20.1` | Minecraft 1.20.1 to 1.20.4 | Intermediary names, legacy channel API. |
+| `ultris-fabric-1.20.5` | Minecraft 1.20.5+ | Intermediary names, payload API. Survives Mojang renames such as `ResourceLocation` to `Identifier`. |
+| `ultris-neoforge-1.21.1` | Minecraft 1.21.1 to 1.21.10 | Mojang names, `ResourceLocation`. |
+| `ultris-neoforge-1.21.11` | Minecraft 1.21.11+ | Mojang names, `Identifier`. |
+| `ultris-forge-1.20.1` | Minecraft 1.20.1, Forge 47 | SRG names (reobfuscated). |
+| `ultris-forge-1.21.10` | Minecraft 1.21.10+, Forge 60+ | Mojang names. Needs a new jar when Forge adopts the `Identifier` rename. |
 
-## Bukkit, Paper, Spigot, Purpur, Folia
+Mojang-named jars break on a class rename. That is why NeoForge and Forge ship one jar per range.
 
+## Notes per platform
+
+**Bukkit, Paper, Spigot, Purpur, Folia**
 - Plugin name `Ultris`, `api-version: 1.13`, one jar for every fork.
-- Bukkit drops `sendPluginMessage` to clients that never registered the channel, so the handshake starts on `PlayerRegisterChannelEvent`, never on join.
+- Bukkit drops `sendPluginMessage` to clients that never registered the channel. So the handshake starts on `PlayerRegisterChannelEvent`, never on join.
 - `onDisable` unregisters both plugin channels and every listener, so `/reload` works.
-- Handlers run on the main thread.
 
-## Velocity
-
-- Plugin id `ultris`, Velocity 3.x, Java 17.
-- Client messages are not marked handled. A backend running the Bukkit adapter still receives them. Run the adapter on the proxy or on the backends, not both, or the client gets two handshakes.
+**Velocity**
+- Plugin id `ultris`, Java 17.
+- Client messages are not marked handled, so a backend with the Bukkit adapter still gets them. Run the adapter on the proxy or on the backends, not both. Otherwise the client gets two handshakes.
 - The channel is unregistered on `ProxyShutdownEvent`.
 
-## BungeeCord, Waterfall
-
-- Handles the modern `minecraft:register` tag and the legacy `REGISTER` tag from 1.12 and older clients.
+**BungeeCord, Waterfall**
+- Handles the modern `minecraft:register` tag and the legacy `REGISTER` tag of 1.12 and older clients.
 - `onDisable` unregisters the channel and the listeners.
-- Handlers run on netty threads.
 
-## Fabric
+**Fabric**
+- Dedicated server only, needs Fabric API. Both jars build from `fabric/common`, only `FabricTransport` differs.
+- `1.20.5`: raw bytes travel in a `RawPayload` registered for both directions with `PayloadTypeRegistry`. Built against 1.20.6.
+- `1.20.1`: legacy `ServerPlayNetworking.registerGlobalReceiver(ResourceLocation, ...)`. Messages are moved to the server thread.
+- `FabricPlatform` tracks the server through `SERVER_STARTING` and `SERVER_STOPPED`. Between server lifetimes, `send` and `NrcFabricPlayer.player()` do nothing.
 
-- Dedicated server only, needs Fabric API. Two jars from one shared source (`fabric/common`): `1.20.1` for Minecraft 1.20.1 to 1.20.4 and `1.20.5` for 1.20.5 and newer. Only `FabricTransport` differs.
-- `1.20.5`: raw bytes travel in a `RawPayload` registered for both directions with `PayloadTypeRegistry`. Built against 1.20.6, intermediary keeps it working on newer versions.
-- `1.20.1`: the legacy channel API, `ServerPlayNetworking.registerGlobalReceiver(ResourceLocation, ...)`, messages are moved to the server thread.
-- `FabricPlatform` tracks the running `MinecraftServer` through `SERVER_STARTING` and `SERVER_STOPPED`, so `send` and `NrcFabricPlayer.player()` are no-ops between server lifetimes.
-- Handlers run on the server thread.
+**NeoForge**
+- Dedicated server only, mod id `ultris`. Both jars build from `neoforge/common`, only `RawPayload` differs (`ResourceLocation` became `Identifier` in 1.21.11).
+- The payload is registered as `optional()`, so vanilla clients without a mod list are accepted.
+- NeoForge has no event for `minecraft:register`. `PlayerListener` feeds each login to core `ChannelPoller`, which checks `NetworkRegistry.hasChannel` once per tick for up to 10 s, then starts the handshake. Players that never register drop out silently.
+- `NeoForgePlatform.send` checks `hasChannel` again, so a packet to a vanilla client is dropped instead of throwing.
 
-The `1.20.5` jar touches only these Minecraft members:
-
-| Used | Since |
-|---|---|
-| `ResourceLocation.tryParse(String)` (`Identifier` since 1.21.11, same intermediary) | forever |
-| `CustomPacketPayload.Type`, `CustomPacketPayload.codec` | 1.20.5 |
-| `StreamCodec`, `FriendlyByteBuf.readableBytes` / `readBytes` / `writeBytes` | 1.20.5 |
-| `MinecraftServer.getPlayerList().getPlayer(UUID)` | forever |
-| `ServerPlayer.getUUID()` | forever |
-| Fabric API `networking-api-v1` payload API | 1.20.5 |
-
-## NeoForge
-
-- Dedicated server only, mod id `ultris`. Two jars from `neoforge/common`: `1.21.1` for Minecraft 1.21.1 to 1.21.10 and `1.21.11` for 1.21.11 and newer. Only `RawPayload` differs, because Mojang renamed `ResourceLocation` to `Identifier` in 1.21.11.
-- The payload is registered as `optional()` so vanilla clients without a mod list are accepted.
-- NeoForge has no event for the vanilla `minecraft:register` message. `PlayerListener` feeds each login to core `ChannelPoller`, which polls `NetworkRegistry.hasChannel` once per tick for up to 10 s, then starts the handshake. Players that never register the channel drop out of the poll silently.
-- `NeoForgePlatform.send` checks `hasChannel` again before sending, so a packet to a vanilla client is dropped instead of throwing.
-
-## Forge
-
-- Dedicated server only, mod id `ultris`. `forge/common` holds the API, `1.20.1` (Forge 47, built with ModDevGradle legacyforge and reobfuscated to SRG) and `1.21.10` (Forge 60+) hold the networking.
-- `1.20.1` uses an `EventNetworkChannel` accepting missing or vanilla remotes and sends `ClientboundCustomPayloadPacket` directly.
-- `1.21.10`: `ForgeChannel` builds the optional payload channel. Its handler resolves the core API lazily, because the channel has to exist before the core engine is created.
-- Same tick poll strategy as NeoForge, using `Channel.isRemotePresent`.
+**Forge**
+- Dedicated server only, mod id `ultris`. `forge/common` holds the API. `1.20.1` (ModDevGradle legacyforge) and `1.21.10` hold entry point and networking.
+- `1.20.1`: an `EventNetworkChannel` that accepts missing or vanilla remotes, sends `ClientboundCustomPayloadPacket` directly.
+- `1.21.10`: `ForgeChannel` builds the optional payload channel. Its handler resolves the core API lazily, because the channel must exist before core is created.
+- Same tick poll as NeoForge, with `Channel.isRemotePresent`.
 
 ## Verifying an adapter by hand
 
-There is no live-server test in the repo. With a NoRisk Client:
+There is no live-server test. With a NoRisk Client:
 
-1. Join. The server log shows nothing on success, a `Rejected … unsupported protocol` warning on a protocol mismatch.
-2. From another plugin, `Ultris<Platform>Api.get().players()` lists the player.
-3. Send a `ToastPacket`, it appears on the client.
-4. Send an `InputbarPacket` through `request`, the reply completes the future.
+1. Join. The log shows nothing on success, `Rejected … unsupported protocol` on a protocol mismatch.
+2. From another plugin, `Ultris<Platform>Api.get().isNrc(player)` completes with `true`.
+3. Send a `ToastPacket`. It appears on the client.
+4. Send an `InputbarPacket` with `request`. The reply completes the future.
 
-The `example` module in this repo is a Paper plugin with a `/nrcapi` command that sends every packet to the sender.
+The `example` module is a Paper plugin whose `/nrcapi` command sends every packet to the sender.
+
+## Details: Minecraft members used by `fabric-1.20.5`
+
+| Used | Since |
+|---|---|
+| `ResourceLocation.tryParse(String)` (`Identifier` since 1.21.11, same intermediary) | always |
+| `CustomPacketPayload.Type`, `CustomPacketPayload.codec` | 1.20.5 |
+| `StreamCodec`, `FriendlyByteBuf.readableBytes` / `readBytes` / `writeBytes` | 1.20.5 |
+| `MinecraftServer.getPlayerList().getPlayer(UUID)` | always |
+| `ServerPlayer.getUUID()` | always |
+| Fabric API `networking-api-v1` payload API | 1.20.5 |

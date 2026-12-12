@@ -1,6 +1,6 @@
 # Adding a Platform
 
-Sponge, Minestom, a new Forge, a custom server: the recipe is the same every time and follows the layout every shipped adapter uses. Budget six small classes.
+Sponge, Minestom, a new Forge or a custom server all follow the same recipe and the layout of the [shipped adapters](platforms.md). Expect six small classes.
 
 ## 1. Find the platform's primitives
 
@@ -11,7 +11,7 @@ Sponge, Minestom, a new Forge, a custom server: the recipe is the same every tim
 | Know when the client registered the channel | an event for `minecraft:register`, or a query such as `hasChannel(player)` you can poll after login |
 | Know when a player left | disconnect or quit event |
 
-No channel-registered event? Copy the tick poll from the NeoForge adapter: remember the player on login, check the query once per tick, give up after 10 s.
+No channel-registered event? Do what NeoForge and Forge do with core's `internal.handshake.ChannelPoller`: `join(uuid)` on login, `tick(predicate)` every tick, `quit(uuid)` on leave. It gives up after 10 s.
 
 ## 2. Create the module
 
@@ -55,7 +55,10 @@ tasks.jar { archiveClassifier = "thin" }
 tasks.assemble { dependsOn(tasks.shadowJar) }
 ```
 
-Add `myplatform` to `include(...)` in `settings.gradle.kts` and every version to `gradle/libs.versions.toml`. Only `core` goes into `shade`, never the platform API. Relocating Jackson and MessagePack keeps them from colliding with copies other plugins ship. Lombok is applied to every module by the root build.
+- Add `myplatform` to `include(...)` in `settings.gradle.kts` and every version to `gradle/libs.versions.toml`.
+- Only `core` goes into `shade`, never the platform API.
+- Relocate Jackson and MessagePack so they never clash with copies from other plugins.
+- The root build applies Lombok to every module.
 
 ## 3. The outbound side: `Platform`
 
@@ -74,14 +77,15 @@ public final class MyPlatformPlatform implements Platform {
 }
 ```
 
-Rules:
-
-- A no-op for offline players, never an exception. Core may still hold a session for a few ticks after quit.
-- No buffering, retrying or reordering. The protocol relies on plugin-message ordering.
+- Do nothing for offline players, never throw. Core may hold a session for a few ticks after quit.
+- No buffering, retrying or reordering. The protocol relies on plugin message order.
 
 ## 4. The inbound side: listeners
 
 One class per concern in `internal/listener`, each taking the `UltrisApi` in its constructor.
+
+- Never decode bytes yourself. Pass them to `handleMessage` unchanged. Core validates, decodes, routes and logs malformed input.
+- Call `handleChannelRegistered` only for `ultris:nrc`.
 
 ```java
 public final class PluginMessageListener {
@@ -118,14 +122,9 @@ public final class DisconnectListener {
 }
 ```
 
-Rules:
-
-- Never decode bytes yourself. Hand them to `handleMessage` unchanged. Core validates, decodes, routes and logs malformed input.
-- Forward `handleChannelRegistered` only for `ultris:nrc`.
-
 ## 5. The developer facade
 
-Copy `UltrisBungeeApi`, `NrcBungeePlayer` and `UltrisBungeeApiImpl`, rename, and swap `ProxiedPlayer` for the native player type. The facade is a thin mapping layer over core:
+Copy `UltrisBungeeApi`, `NrcBungeePlayer` and `UltrisBungeeApiImpl`, rename them and swap `ProxiedPlayer` for the native player type.
 
 ```java
 public interface UltrisMyPlatformApi {
@@ -142,9 +141,8 @@ public interface UltrisMyPlatformApi {
 }
 ```
 
-`NrcMyPlatformPlayer` wraps `NrcPlayer`, adds `player()` returning the native object, and delegates `uuid`, `handshake`, `protocolVersion`, `send` and `request`. Make it a value object: `equals` and `hashCode` on the UUID.
-
-The impl keeps a `static volatile` instance, exposes `create(coreApi)` and `get()`, and maps every core callback through the wrapper.
+- `NrcMyPlatformPlayer` wraps `NrcPlayer` (`handle()`), adds `player()` for the native object and delegates `uuid`, `handshake`, `protocolVersion`, `hasNrcPlus`, `mods`, `send` and `request`. `equals` and `hashCode` use the UUID.
+- The impl keeps a `static volatile` instance, has `create(coreApi)` and `get()`, and maps every core callback through the wrapper.
 
 ## 6. The entry point
 
@@ -173,10 +171,10 @@ public final class UltrisMyPlatform extends MyPluginBase {
 }
 ```
 
-Call `create` exactly once per server process. Both `UltrisApi.get()` and your facade's `get()` return those instances to every other plugin.
+Call `create` exactly once per server process. `UltrisApi.get()` and your facade's `get()` then return these instances to every plugin.
 
 ## 7. Manifest and docs
 
-- Authors `S42yt, MrKavatch, NoRiskClient`, server side only where the platform has the concept, no dependencies beyond the platform itself.
-- Add a row to the tables in [Shipped Adapters](platforms.md), a section in [Platform APIs](platform-apis.md), and a line in `docs/llms.txt`.
-- Verify by hand as described in [Shipped Adapters](platforms.md#verifying-an-adapter-by-hand).
+- Manifest: authors `S42yt, MrKavatch, NoRiskClient`, server side only where the platform has the concept, no dependencies beyond the platform.
+- Docs: rows in [Shipped Adapters](platforms.md) and [Platform APIs](platform-apis.md), a line in `docs/llms.txt`.
+- [Verify by hand](platforms.md#verifying-an-adapter-by-hand).

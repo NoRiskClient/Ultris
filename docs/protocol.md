@@ -7,11 +7,13 @@ API version  =  <protocol>.<major>.<minor/hotfix>
                     1     .   0   .   0
 ```
 
-- **Protocol version** changes when the wire format or handshake changes incompatibly. Server and client must share one.
-- **Major**: new packets or fields, backwards compatible on the wire.
-- **Minor / hotfix**: no wire change.
+| Part | Changes when |
+|---|---|
+| protocol | The wire format or handshake changes incompatibly. Server and client must share one. |
+| major | New packets or fields. Backwards compatible on the wire. |
+| minor / hotfix | Nothing changes on the wire. |
 
-Constants live in `UltrisApi`:
+Constants in `UltrisApi`:
 
 | Constant | Value |
 |---|---|
@@ -21,7 +23,7 @@ Constants live in `UltrisApi`:
 | `API_VERSION` | `1.0.0` |
 | `REQUEST_TIMEOUT_SECONDS` | `30` |
 
-?> **Future:** when protocol 2 appears the server can keep `1` in `SUPPORTED_PROTOCOL_VERSIONS` and translate old packets in a translation layer. Not built yet, not needed yet.
+?> When protocol 2 appears, the server can keep `1` in `SUPPORTED_PROTOCOL_VERSIONS` and translate old packets. That layer is not built yet.
 
 ## Handshake
 
@@ -31,63 +33,64 @@ sequenceDiagram
     participant S as Server (ultris)
 
     C->>S: minecraft:register  "ultris:nrc"
-    Note over S: channel registered → start handshake
     S->>C: handshake { protocolVersion: 1, supportedProtocolVersions: [1], apiVersion: "1.0.0" }
-    alt client supports a listed protocol version
-        C->>S: handshake_response { protocolVersion: 1, clientVersion, minecraftVersion, loader }
-        Note over S: protocol supported → NrcPlayer created, onJoin fires
-        S->>C: toast / wheel / inputbar / … (custom packets)
+    C->>S: handshake_response { protocolVersion, clientVersion, minecraftVersion, loader, nrcPlus }
+    alt protocolVersion is supported
+        Note over S: NrcPlayer created, getNrc futures complete
+        S->>C: toast / wheel / inputbar / …
         C->>S: inputbar_response / ack / …
-    else client protocol not supported
-        C->>S: handshake_response { protocolVersion: 7, … }
-        S->>C: outdated_protocol { clientProtocolVersion: 7, serverProtocolVersion: 1, supportedProtocolVersions: [1], message }
-        Note over S,C: finished, no NrcPlayer, nothing else is sent
+    else not supported
+        Note over S: logs a warning, no NrcPlayer, nothing else is sent
     end
 ```
 
-1. **Client registers the channel.** Vanilla `minecraft:register` (or `REGISTER` on 1.12-) carrying `ultris:nrc`. Platforms fire an event for this; Bukkit would otherwise silently drop messages on unregistered channels.
-2. **Server sends `handshake`** with its active protocol version, every supported version and the API version. Nothing is sent before this.
-3. **Client answers `handshake_response`** with the protocol version it chose plus metadata. If the client cannot speak any listed version it may simply stay silent.
-4. **Server checks** `protocolVersion ∈ SUPPORTED_PROTOCOL_VERSIONS`.
-   - **yes** → player is registered, `onJoin` handlers fire, custom packets flow both ways.
-   - **no** → server sends `outdated_protocol` with a human readable `message`, logs a warning, and ignores the player from then on.
+1. **Client registers the channel** with vanilla `minecraft:register` (`REGISTER` on 1.12 and older). Bukkit drops messages on unregistered channels, so nothing is sent before this.
+2. **Server sends `handshake`** with its protocol version, every supported version and the API version.
+3. **Client answers `handshake_response`** with the version it picked and its metadata. A client that supports no listed version may stay silent.
+4. **Server checks** that `protocolVersion` is in `SUPPORTED_PROTOCOL_VERSIONS`.
+   - Yes: the player gets an `NrcPlayer` session and packets flow both ways.
+   - No: the server logs `Rejected <uuid> (client <version>): unsupported protocol <n>` and creates no session.
 
-Packets from a player that has not completed the handshake are dropped.
+Packets from a player without a session are dropped. `getNrc` waits up to 10 s for the handshake, then completes empty.
 
 ## Envelope
 
-Every message on the channel is **one MessagePack map** with three keys:
+Every message is **one MessagePack map** with three keys:
 
-| Key | Type | Description |
+| Key | Type | Meaning |
 |---|---|---|
-| `type` | `str` | Packet type id, see [Packets](packets.md). |
-| `id` | `str` \| `nil` | Request id (random UUID string). `nil` for fire-and-forget. |
-| `data` | `map` | The packet fields, keyed by field name. |
+| `type` | str | Packet type id, see [Packets](packets.md). |
+| `id` | str \| nil | Request id (random UUID string). nil for fire and forget. |
+| `data` | map | Packet fields, keyed by field name. |
 
 ```json
 { "type": "inputbar", "id": "0f1e2d3c-…", "data": { "header": "Team name", "placeholder": "Enter a name", "maxLength": 16 } }
 ```
 
+Messages with a missing or unknown `type`, or that fail to decode, are dropped with a log warning.
+
 ### Request / response
 
-- Server sends a packet with a non-nil `id`.
-- Client answers with **any** packet carrying the **same `id`**.
-- Server completes the pending `CompletableFuture` with it. If the answer is not of the expected class the future fails with `IllegalStateException`.
-- Unanswered requests time out after 30 s (`TimeoutException`).
-- A response whose `id` matches nothing is dispatched as a normal event.
+- The server sends a packet with a non-nil `id`.
+- The client answers with **any** packet that carries the **same `id`**.
+- The server completes the pending `CompletableFuture` with it. A reply of the wrong class fails the future with `IllegalStateException`.
+- No answer within 30 s fails it with `TimeoutException`.
+- A reply whose `id` matches no pending request is dispatched as a normal packet.
 
 ### Type mapping
 
 | Java | MessagePack |
 |---|---|
 | `int` / `long` | integer |
-| `double` | float 64 |
+| `float` / `double` | float |
 | `boolean` | bool |
 | `String` | str |
 | `UUID` | str (`xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`) |
-| `enum` | str (constant name, e.g. `"SUCCESS"`) |
+| `enum` | str, the constant name, e.g. `"SUCCESS"` |
 | `List<T>` | array |
-| record / object | map (field name → value) |
+| `Map<String, String>` | map |
+| `java.awt.Color` | `{ r, g, b }`, a missing part decodes as `255` |
+| record (e.g. `Coordinates`) | map, field name to value |
 | `null` | nil |
 
-Unknown keys in `data` are ignored on both sides, missing keys fall back to `0` / `false` / `nil`. Adding a field is therefore a **major**, not a protocol bump.
+Unknown keys in `data` are ignored on both sides. Missing keys fall back to `0` / `false` / nil. Unknown enum values decode as `null`. So adding a field is a **major** bump, not a protocol bump.

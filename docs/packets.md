@@ -1,51 +1,40 @@
 # Packets
 
-Direction legend: <span class="badge s2c">S → C</span> server to client, <span class="badge c2s">C → S</span> client to server.
+Every packet is a record in `gg.norisk.ultris.packet.s2c` or `.c2s`, annotated with `@NrcPacket`. <span class="badge s2c">S → C</span> is server to client, <span class="badge c2s">C → S</span> is client to server.
 
-All Java classes live in `gg.norisk.ultris.packet.s2c` / `.c2s` / `.model`, are plain records and carry `@NrcPacket`. The wire id in the [envelope](protocol.md#envelope) is derived from the class name unless the annotation sets one.
+Each packet shows the `data` map of its [envelope](protocol.md#envelope) as a wire shape. Shorthand: `uuid` is a UUID string, `Color` is `{ r: int, g: int, b: int }` (a missing part decodes as `255`), `Coords` is `{ x: f64, y: f64, z: f64 }` (`Coordinates`), `Dim` is `"OVERWORLD" | "NETHER" | "END"` (`Dimension`), `T?` may be nil, `[T]` is an array.
 
 ## Lifecycle
 
+See [Handshake](protocol.md#handshake) for the flow.
+
 ### `handshake` <span class="badge s2c">S → C</span>
 
-`HandshakePacket`: first message, sent when the client registers the channel.
+`HandshakePacket`. First message, sent when the client registers the channel.
 
-| Field | Type | Description |
-|---|---|---|
-| `protocolVersion` | int | Protocol the server is running. |
-| `supportedProtocolVersions` | int[] | Every protocol version the server accepts. |
-| `apiVersion` | str | Full API version, e.g. `"1.0.0"`. |
+Wire: `{ protocolVersion: int, supportedProtocolVersions: [int], apiVersion: str }`. `apiVersion` is the full version, e.g. `"1.0.0"`.
 
 ### `handshake_response` <span class="badge c2s">C → S</span>
 
-`HandshakeResponsePacket`: client metadata. Kept on `NrcPlayer.handshake()`.
+`HandshakeResponsePacket`. Client metadata, kept on `NrcPlayer.handshake()`.
 
-| Field | Type | Description |
-|---|---|---|
-| `protocolVersion` | int | Protocol version the client will speak. |
-| `clientVersion` | str | NoRisk Client version. |
-| `minecraftVersion` | str | e.g. `"1.21.11"`, `"1.8.9"`. |
-| `loader` | str | `"fabric"`, `"forge"`, `"neoforge"`, … |
-| `nrcPlus` | bool | Whether the player has NoRisk Client+. `false` for clients that don't send it. Read it with `NrcPlayer.hasNrcPlus()`. |
+Wire: `{ protocolVersion: int, clientVersion: str, minecraftVersion: str, loader: str, nrcPlus: bool }`
+
+`protocolVersion` is the one the client picked from `supportedProtocolVersions`. `minecraftVersion` is e.g. `"1.21.11"` or `"1.8.9"`. `loader` is `"fabric"`, `"forge"`, `"neoforge"`, … `nrcPlus` is `true` for NoRisk Client+ players, `false` if the client does not send it (`NrcPlayer.hasNrcPlus()`).
 
 ### `ack` <span class="badge c2s">C → S</span>
 
-`AckPacket`: empty. Generic acknowledgement a client may send as a [response](protocol.md#request--response) to a request that has no dedicated answer.
+`AckPacket`. Wire: `{}`. Generic [reply](protocol.md#request--response) to a request that has no dedicated answer.
 
-## Features
+## Messages and prompts
 
 ### `toast` <span class="badge s2c">S → C</span>
 
-`ToastPacket`: notification in the top right corner.
+`ToastPacket`. Notification in the top right corner.
 
-| Field | Type | Description |
-|---|---|---|
-| `header` | str | Title line. |
-| `content` | str | Body line. |
-| `playerHead` | bool | Render a player head icon. |
-| `progressBar` | bool | Show a draining progress bar. |
-| `playerUUID` | str (UUID) | Whose head, may be nil. |
-| `toastType` | `INFO` \| `SUCCESS` \| `ERROR` | Colour scheme. |
+Wire: `{ header: str, content: str, playerHead: bool, progressBar: bool, playerUUID: uuid?, toastType: "INFO" | "SUCCESS" | "ERROR" }`
+
+`playerHead` renders the head of `playerUUID` as icon. `progressBar` adds a draining bar. `toastType` picks the colour scheme.
 
 ```java
 player.send(new ToastPacket("Kill", "You eliminated Steve", true, true, steveUuid, ToastType.SUCCESS));
@@ -53,58 +42,17 @@ player.send(new ToastPacket("Kill", "You eliminated Steve", true, true, steveUui
 
 ### `gamemode` <span class="badge s2c">S → C</span>
 
-`GamemodePacket`: overrides the gamemode text the client displays (Discord RPC, friends list). Send an empty string to clear it.
+`GamemodePacket`. Overrides the gamemode text the client shows (Discord rich presence, friends list, HUD). An empty string clears it.
 
-| Field | Type |
-|---|---|
-| `gamemode` | str |
-
-### `module_deactivate` <span class="badge s2c">S → C</span>
-
-`ModuleDeactivatePacket`: disables client modules while on this server.
-
-| Field | Type |
-|---|---|
-| `modules` | `Module[]` |
-
-`Module` constants: `FOV_CHANGER`, `FULL_BRIGHT`, `ZOOM`, `FREE_LOOK`, `NO_FOG`, `ARROW_TRAIL`, `PACK_TWEAKS`, `ITEM_MODEL`, `AUTO_TEXT`, `ITEM_HIGHLIGHTER`, `TNT_TIMER`, `WEATHER_CHANGER`, `TIME_CHANGER`, `HEALTH_INDICATORS`, `HITBOX`, `HIT_COLOR`, `NO_HURT_CAM`, `LOW_FIRE`, `LIGHT_LEVEL`, `BLOCK_OUTLINES`, `CUSTOM_CROSSHAIR`, `SHIELD_STATUS`, `NAME_TAGS`, `WAYPOINTS`, `PINGS`, `SATURATION`, `TOGGLE_SPRINT`, `COORDINATES`, `DIRECTION_HUD`, `ARMOR_STATUS`, `POTION_STATUS`, `REACH_DISPLAY`, `COMBO_COUNTER`, `JUMP_RESET`.
-
-```java
-player.send(new ModuleDeactivatePacket(List.of(Module.FULL_BRIGHT, Module.ZOOM)));
-```
-
-### `module_activate` <span class="badge s2c">S → C</span>
-
-`ModuleActivatePacket`: lifts the server lock from client modules again, e.g. when a minigame round ends. Each module goes back to the player's own setting, it is not switched on by force.
-
-| Field | Type |
-|---|---|
-| `modules` | `Module[]` |
-
-```java
-player.send(new ModuleActivatePacket(List.of(Module.FULL_BRIGHT, Module.ZOOM)));
-```
-
-### `wheel` <span class="badge s2c">S → C</span>
-
-`WheelPacket`: adds an entry to the client's action wheel that runs a command.
-
-| Field | Type | Description |
-|---|---|---|
-| `name` | str | Label shown on the wheel. |
-| `command` | str | Command executed on click, e.g. `"/spawn"`. |
-
-Sending an entry with the same `name` replaces it. `wheel_remove` (`WheelRemovePacket(name)`) removes one entry, `wheel_reset` (`WheelResetPacket()`) removes all server entries.
+Wire: `{ gamemode: str }`, e.g. `"Bedwars"`.
 
 ### `inputbar` <span class="badge s2c">S → C</span>
 
-`InputbarPacket`: opens a text prompt. Send it via `request(...)` to get the answer.
+`InputbarPacket`. Opens a one line text prompt. Send it with `request(...)` to get the answer.
 
-| Field | Type | Description |
-|---|---|---|
-| `header` | str | Prompt title. |
-| `placeholder` | str | Grey hint text. |
-| `maxLength` | int | Max characters. |
+Wire: `{ header: str, placeholder: str, maxLength: int }`
+
+`placeholder` is grey hint text. `maxLength` is the maximum number of characters.
 
 ```java
 player.request(new InputbarPacket("Nickname", "Type here", 16), InputbarResponsePacket.class)
@@ -114,37 +62,119 @@ player.request(new InputbarPacket("Nickname", "Type here", 16), InputbarResponse
 
 ### `inputbar_response` <span class="badge c2s">C → S</span>
 
-`InputbarResponsePacket`: answer to `inputbar`, carries the request `id`.
+`InputbarResponsePacket`. Answer to `inputbar`, sent with the request `id`.
 
-| Field | Type | Description |
-|---|---|---|
-| `input` | str | What the player typed. |
-| `canceled` | bool | Player closed the prompt. |
+Wire: `{ input: str, canceled: bool }`. `canceled` is `true` when the player closed the prompt.
+
+## Client modules and wheel
+
+### `module_deactivate` <span class="badge s2c">S → C</span>
+
+`ModuleDeactivatePacket`. Disables client modules while the player is on this server.
+
+Wire: `{ modules: [Module] }`
+
+```java
+player.send(new ModuleDeactivatePacket(List.of(Module.FULL_BRIGHT, Module.ZOOM)));
+```
+
+`Module` values: `FOV_CHANGER`, `FULL_BRIGHT`, `ZOOM`, `FREE_LOOK`, `NO_FOG`, `ARROW_TRAIL`, `PACK_TWEAKS`, `ITEM_MODEL`, `AUTO_TEXT`, `ITEM_HIGHLIGHTER`, `TNT_TIMER`, `WEATHER_CHANGER`, `TIME_CHANGER`, `HEALTH_INDICATORS`, `HITBOX`, `HIT_COLOR`, `NO_HURT_CAM`, `LOW_FIRE`, `LIGHT_LEVEL`, `BLOCK_OUTLINES`, `CUSTOM_CROSSHAIR`, `SHIELD_STATUS`, `NAME_TAGS`, `WAYPOINTS`, `PINGS`, `SATURATION`, `TOGGLE_SPRINT`, `COORDINATES`, `DIRECTION_HUD`, `ARMOR_STATUS`, `POTION_STATUS`, `REACH_DISPLAY`, `COMBO_COUNTER`, `JUMP_RESET`.
+
+### `module_activate` <span class="badge s2c">S → C</span>
+
+`ModuleActivatePacket`. Lifts the server lock again, e.g. when a round ends. Each module goes back to the player's own setting. It is not forced on.
+
+Wire: `{ modules: [Module] }`
+
+```java
+player.send(new ModuleActivatePacket(List.of(Module.FULL_BRIGHT, Module.ZOOM)));
+```
+
+### `wheel` <span class="badge s2c">S → C</span>
+
+`WheelPacket`. Adds an action wheel entry. A click runs `command` as if the player typed it. An entry with the same `name` replaces the old one.
+
+Wire: `{ name: str, command: str }`. `command` includes the slash, e.g. `"/spawn"`.
+
+Remove: `wheel_remove { name: str }` (`WheelRemovePacket`), `wheel_reset {}` (`WheelResetPacket`) for all server entries.
+
+## World and HUD
+
+Every packet here has a `_remove` packet for one entry and a `_reset` packet with no fields that removes all of them.
 
 ### `marker` <span class="badge s2c">S → C</span>
 
-`MarkerPacket`: shows a vanilla beacon beam in the marker colour at a position in a dimension. Sending a marker at the same block again recolours it. Markers are removed when the player leaves the server.
+`MarkerPacket`. Vanilla beacon beam in the marker colour. A marker at the same block again recolours it.
 
-| Field | Java | Wire |
-|---|---|---|
-| `coordinates` | `Coordinates(double x, double y, double z)` | `{ x: f64, y: f64, z: f64 }` |
-| `dimension` | `Dimension` | `"OVERWORLD"` \| `"NETHER"` \| `"END"` |
-| `color` | `java.awt.Color` | `{ r: int, g: int, b: int }` |
+Wire: `{ coordinates: Coords, dimension: Dim, color: Color }`
 
 ```java
 player.send(new MarkerPacket(new Coordinates(100.5, 64, -20.5), Dimension.OVERWORLD, new Color(85, 212, 255)));
 ```
 
-`marker_remove` (`MarkerRemovePacket(coordinates, dimension)`) removes the marker at that block, `marker_reset` (`MarkerResetPacket()`) removes all of them.
+Remove: `marker_remove { coordinates: Coords, dimension: Dim }` (`MarkerRemovePacket`, coordinates rounded down to the block), `marker_reset {}` (`MarkerResetPacket`).
+
+### `waypoint` <span class="badge s2c">S → C</span>
+
+`WaypointPacket`. Waypoint with name and distance in the client's waypoint display. Same `id` replaces it. Server waypoints are never saved on the client.
+
+Wire: `{ id: str, name: str, coordinates: Coords, dimension: Dim, color: Color }`
+
+Remove: `waypoint_remove { id: str }` (`WaypointRemovePacket`), `waypoint_reset {}` (`WaypointResetPacket`).
+
+### `border` <span class="badge s2c">S → C</span>
+
+`BorderPacket`. Coloured wall around an area, e.g. an arena. It only draws, it does not block movement. Same `id` replaces it.
+
+Wire: `{ id: str, dimension: Dim, min: Coords, max: Coords, color: Color }`. `min` and `max` are opposite corners (lowest and highest x/z), `y` is ignored.
+
+Remove: `border_remove { id: str }` (`BorderRemovePacket`), `border_reset {}` (`BorderResetPacket`).
+
+### `glow` <span class="badge s2c">S → C</span>
+
+`GlowPacket`. Outlines a player in a colour, for this client only. Sending it again changes the colour. Needs Minecraft 1.17+ on the client.
+
+Wire: `{ player: uuid, color: Color }`
+
+```java
+player.send(new GlowPacket(enemy.getUniqueId(), new Color(255, 85, 85)));
+```
+
+Remove: `glow_remove { player: uuid }` (`GlowRemovePacket`), `glow_reset {}` (`GlowResetPacket`).
+
+### `team` <span class="badge s2c">S → C</span>
+
+`TeamPacket`. Replaces the player's team. Each teammate gets a coloured marker with name and distance, visible through walls. An empty list clears the team.
+
+Wire: `{ members: [{ player: uuid, name: str, color: Color, location: Coords? }] }` (`TeamMember`)
+
+While a teammate is loaded the marker follows them. Otherwise it stays at `location`, so resend the team to move far away teammates.
+
+```java
+player.send(new TeamPacket(List.of(new TeamMember(mate.getUniqueId(), mate.getName(), new Color(85, 170, 255), null))));
+```
+
+### `cooldown` <span class="badge s2c">S → C</span>
+
+`CooldownPacket`. Timer in the client's Cooldowns HUD, which the player can move in the HUD editor. Same `id` restarts it.
+
+Wire: `{ id: str, name: str, durationMillis: int, icon: str? }`. `name` is the text next to the timer. `icon` is an item id, e.g. `"minecraft:ender_pearl"`.
+
+```java
+player.send(new CooldownPacket("pearl", "Ender Pearl", 15_000, "minecraft:ender_pearl"));
+```
+
+Remove: `cooldown_remove { id: str }` (`CooldownRemovePacket`), `cooldown_reset {}` (`CooldownResetPacket`), or it runs out.
+
+## NPCs
+
+The NPC is any player entity the client sees, e.g. a Citizens or FancyNpcs fake player.
 
 ### `npc_cosmetics` <span class="badge s2c">S → C</span>
 
-`NpcCosmeticsPacket`: dresses an NPC player entity (Citizens, FancyNpcs, …) in NoRisk cosmetics. The list replaces the NPC's whole outfit, an empty list clears it. Outfits are dropped when the player leaves the server.
+`NpcCosmeticsPacket`. Dresses an NPC in NoRisk cosmetics. The list replaces the whole outfit, an empty list clears it.
 
-| Field | Type | Description |
-|---|---|---|
-| `npc` | str (UUID) | UUID of the NPC player entity. |
-| `cosmetics` | str[] (UUID) | Cosmetic ids from the NoRisk shop catalog. |
+Wire: `{ npc: uuid, cosmetics: [uuid] }`. `cosmetics` are ids from the NoRisk shop catalog.
 
 ```java
 player.send(new NpcCosmeticsPacket(npcUuid, List.of(capeId, hatId)));
@@ -152,21 +182,157 @@ player.send(new NpcCosmeticsPacket(npcUuid, List.of(capeId, hatId)));
 
 ### `npc_emote` <span class="badge s2c">S → C</span>
 
-`NpcEmotePacket`: starts or stops a NoRisk emote on an NPC. The NPC must be loaded on the client.
+`NpcEmotePacket`. Starts or stops a NoRisk emote on an NPC. The NPC must be loaded on the client.
 
-| Field | Type | Description |
-|---|---|---|
-| `npc` | str (UUID) | UUID of the NPC player entity. |
-| `emote` | str | Emote asset id, e.g. `"cow"`. |
-| `playing` | bool | `true` starts, `false` stops. |
+Wire: `{ npc: uuid, emote: str, playing: bool }`. `emote` is an asset id, e.g. `"cow"`. `playing: false` stops it.
 
 ```java
 player.send(new NpcEmotePacket(npcUuid, "cow", true));
 ```
 
+## Screens
+
+Dialogs the client draws itself. Elements stack top to bottom and are centered, so the layout works on every GUI scale and Minecraft version.
+
+### `screen` <span class="badge s2c">S → C</span>
+
+`ScreenPacket`. Opens a screen. Build it with `ScreenPacket.builder(id)`. A screen with the id of the open one replaces it.
+
+Wire: `{ id: str, title: str, elements: [UiElement], pages: [{ id, title, elements }], width: int, anchor: ScreenAnchor?, gap: int }`
+
+| Field | Meaning |
+|---|---|
+| `id` | Echoed in every `screen_action`. |
+| `elements` | Elements of a screen without pages. |
+| `pages` | `UiPage`s shown as tabs, the first opens first. Empty for a single page. The client switches pages itself and keeps every value the player entered. |
+| `width` | Dialog width in GUI pixels, `160` to `400`. `0` means `220`. Narrow windows shrink it. |
+| `anchor` | `CENTER`, `TOP`, `BOTTOM`, `LEFT`, `RIGHT`, `TOP_LEFT`, `TOP_RIGHT`, `BOTTOM_LEFT`, `BOTTOM_RIGHT`. nil means `CENTER`. |
+| `gap` | Space between elements in GUI pixels. `0` means `4`. |
+
+The dialog is never wider than the window. Content taller than the window scrolls.
+
+```java
+player.send(ScreenPacket.builder("shop")
+        .title("Shop")
+        .width(300)
+        .anchor(ScreenAnchor.RIGHT)
+        .page("items", "Items", page -> page
+                .row(row -> row.item("minecraft:diamond").text("Diamond").button("buy_diamond", "Buy", "50 coins"))
+                .slider("amount", "Amount", 1, 64, 1, 1)
+                .dropdown("payment", List.of("Coins", "Gems"), "Coins")
+                .checkbox("gift", "Gift wrap", false)
+                .progress(0.4, "Daily limit")
+                .navigate("Settings", "settings").align(UiAlign.RIGHT).fixedWidth(80))
+        .page("settings", "Settings", page -> page
+                .input("nick", "Nickname", 16)
+                .navigate("Back", "items"))
+        .build());
+```
+
+#### Builder
+
+`ScreenPacket.builder(id)` has `title(text)`, `width(pixels)`, `anchor(ScreenAnchor)`, `gap(pixels)`, `page(id, title, page -> ...)` and `build()`. These element methods work on the screen, on a page and in a row. The last column is the value in `screen_action.inputs`.
+
+| Method | Element | Input value |
+|---|---|---|
+| `text(text)`, `text(text, color)` | Text line. | |
+| `button(id, label)`, `button(id, label, tooltip)` | Sends `screen_action` with this `id`. | |
+| `navigate(label, pageId)` | Switches page on the client, sends nothing. | |
+| `input(id, placeholder, maxLength)`, `input(..., value)` | Text field. | the text |
+| `checkbox(id, label, checked)` | Checkbox. | `"true"` / `"false"` |
+| `slider(id, label, min, max, step, value)` | Slider with number field. `value` is clamped to the range. | the number, no decimals for a whole `step` |
+| `dropdown(id, options, selected)` | Dropdown. | the selected option |
+| `image(url, width, height)` | WebP image, see [Details](packets.md#screen-details). | |
+| `item(itemId)`, `item(itemId, tooltip)` | Item icon, e.g. `"minecraft:diamond"`. | |
+| `progress(fraction, label)`, `progress(..., color)` | Progress bar, `fraction` clamped to `0`–`1`. | |
+| `divider()`, `divider(label)` | Line, optional label. | |
+| `spacer(height)` | Empty space, up to 40 pixels. | |
+| `row(row -> ...)`, `row(align, gap, row -> ...)` | Elements side by side. | |
+
+Layout methods change the element added right before them:
+
+| Method | Effect |
+|---|---|
+| `align(UiAlign.LEFT \| CENTER \| RIGHT)` | Horizontal position. Text lines also align their wrapped text. |
+| `fixedWidth(width)` | Width in GUI pixels for buttons, inputs, sliders, dropdowns, images and progress bars. |
+| `tooltip(text)` | Text shown on hover. |
+
+The builder throws for duplicate element ids (unique across the whole screen) or page ids, `navigate` targets that are no page, dropdowns without options or whose `selected` is not an option, sliders with `min >= max`, image URLs not starting with `https://`, screens that mix pages with loose elements, and layout methods called before any element.
+
+### `screen_close` <span class="badge s2c">S → C</span>
+
+`ScreenClosePacket`. Closes the screen with this id. Ignored if it is not open.
+
+Wire: `{ id: str }`
+
+### `screen_action` <span class="badge c2s">C → S</span>
+
+`ScreenActionPacket`. The player clicked a button or closed the screen. After a click the screen stays open until the server sends `screen_close` or a new `screen`. `navigate` buttons send nothing.
+
+Wire: `{ screen: str, element: str?, inputs: { str: str }, closed: bool, page: str? }`
+
+`element` is the clicked button id, nil when closed. `inputs` holds the value of every input, checkbox, slider and dropdown on every page, keyed by element id. `page` is the page the player was on, nil without pages.
+
+```java
+api.on(ScreenActionPacket.class, (player, action) -> {
+    if ("shop".equals(action.screen()) && "buy_diamond".equals(action.element())) {
+        buy(player, Integer.parseInt(action.inputs().get("amount")), action.inputs().get("payment"));
+        player.send(new ScreenClosePacket("shop"));
+    }
+});
+```
+
+### Screen details
+
+**Images.** `IMAGE` URLs must use `https` and point to a WebP file of at most 2 MB. The client checks the file header. It shows nothing for other files, for hosts that are an IP address or `localhost`, and while the image loads. The client fetches the URL itself, so the image host sees the player's IP address.
+
+**`UiElement` on the wire.** `{ id: str?, type, text: str?, color: Color?, maxLength: int, width: int, height: int, value: str?, options: [str], min: f64, max: f64, step: f64, target: str?, tooltip: str?, children: [UiElement], align: UiAlign?, gap: int }`
+
+- `type`: `TEXT`, `BUTTON`, `INPUT`, `IMAGE`, `CHECKBOX`, `SLIDER`, `DROPDOWN`, `ITEM`, `PROGRESS`, `DIVIDER`, `SPACER`, `ROW`. Clients skip elements with an unknown or nil `type`.
+- `id` is nil for elements without interaction. `text` holds the label, placeholder, item id or image URL. `value` is the initial value, `0..1` for progress bars.
+- `target` is the page a `navigate` button opens. `children` are the elements of a `ROW`, `gap` their spacing.
+- Defaults: `step` `0` is continuous, `width` `0` is full width, nil `align` is `CENTER`, `gap` `0` is the default spacing.
+
+## Rules and anticheat
+
+### `server_rules` <span class="badge s2c">S → C</span>
+
+`ServerRulesPacket`. Rules the client enforces on this server.
+
+Wire: `{ maxBrightness: f64?, disableChunkReload: bool }`
+
+`maxBrightness` is the highest gamma, `1.0` is vanilla "Bright". It also caps the client's fullbright. nil leaves it alone. `disableChunkReload` blocks F3+A.
+
+```java
+player.send(new ServerRulesPacket(1.0, true));
+```
+
+### `packet_enrichment` <span class="badge s2c">S → C</span>
+
+`PacketEnrichmentPacket`. Turns `player_action` reports on or off for this player. Off by default.
+
+Wire: `{ enabled: bool }`
+
+### `player_action` <span class="badge c2s">C → S</span>
+
+`PlayerActionPacket`. Sent while `packet_enrichment` is on: on every attack, and when the chat or an inventory opens or closes. Carries the player's state at that moment.
+
+Wire: `{ action: PlayerAction, target: uuid?, reach: f64, position: Coords, yaw: f32, pitch: f32, sneaking: bool, sprinting: bool }`
+
+`action` is `ATTACK`, `CHAT_OPEN`, `CHAT_CLOSE`, `INVENTORY_OPEN` or `INVENTORY_CLOSE`. For `ATTACK`, `target` is the attacked entity and `reach` the eye to hit point distance, otherwise nil and `0`. `yaw` and `pitch` are in degrees.
+
+```java
+player.send(new PacketEnrichmentPacket(true));
+api.on(PlayerActionPacket.class, (nrc, action) -> {
+    if (action.action() == PlayerAction.ATTACK && action.reach() > 3.1) {
+        flag(nrc, "reach " + action.reach());
+    }
+});
+```
+
 ### `installed_mods` <span class="badge s2c">S → C</span>
 
-`InstalledModsPacket`: asks the client for every mod it has loaded. No fields. Always sent as a request, so the reply carries the same `id`. `NrcPlayer.mods()` sends it and returns a `CompletableFuture<List<InstalledMod>>` that completes with the reply, or fails after 30 seconds.
+`InstalledModsPacket`. Asks for every mod the client has loaded. Wire: `{}`. Always sent as a request. `NrcPlayer.mods()` sends it and returns a `CompletableFuture<List<InstalledMod>>`. It fails after 30 s.
 
 ```java
 nrc.mods().thenAccept(mods -> {
@@ -178,194 +344,17 @@ nrc.mods().thenAccept(mods -> {
 
 ### `installed_mods_response` <span class="badge c2s">C → S</span>
 
-`InstalledModsResponsePacket`: the client's answer to `installed_mods`.
+`InstalledModsResponsePacket`. The answer, sent with the request `id`.
 
-| Field | Type | Description |
-|---|---|---|
-| `mods` | `InstalledMod[]` | Loaded mods. |
+Wire: `{ mods: [{ id: str, name: str, version: str, type: "INTERNAL" | "EXTERNAL" }] }` (`InstalledMod`)
 
-`InstalledMod` on the wire: `{ id: str, name: str, version: str, type: "INTERNAL" \| "EXTERNAL" }`. `INTERNAL` is bundled with the NoRisk Client, `EXTERNAL` was added by the player. An unknown `type` from a newer client decodes as `null`.
+`INTERNAL` is bundled with the NoRisk Client, `EXTERNAL` was added by the player. An unknown `type` from a newer client decodes as `null`.
 
-Platform-independent consumers (proxies, standalone anticheats) can depend on `ultris-core` only and call `PacketCodec.decode(bytes)` on raw `ultris:nrc` messages.
-
-## Screens
-
-UIs rendered by the client itself. Elements are stacked top to bottom in list order and centered, so the layout works on every GUI scale and Minecraft version.
-
-### `screen` <span class="badge s2c">S → C</span>
-
-`ScreenPacket`: opens a screen. Sending a screen with the id of the open one replaces it.
-
-| Field | Type | Description |
-|---|---|---|
-| `id` | str | Screen id, echoed in every `screen_action`. |
-| `title` | str | Title above the elements. |
-| `elements` | `UiElement[]` | Top to bottom. |
-
-`UiElement` on the wire: `{ id: str\|nil, type: "TEXT" \| "BUTTON" \| "INPUT" \| "IMAGE", text: str, color: {r,g,b}\|nil, maxLength: int, width: int, height: int }`. `text` is the line for `TEXT`, the label for `BUTTON`, the placeholder for `INPUT` and the image URL for `IMAGE`. `color` only applies to `TEXT`, `maxLength` only to `INPUT`, `width` and `height` (GUI pixels) only to `IMAGE`. Clients skip elements with an unknown or `nil` type.
-
-`IMAGE` URLs must use `https` and point to a WebP file of at most 2 MB. The client checks the file header and shows nothing for anything else, for hosts that are an IP address or `localhost`, and while the image is still loading. The client fetches the URL itself, so the image host sees the player's IP address.
-
-```java
-player.send(ScreenPacket.builder("shop")
-        .title("Shop")
-        .image("https://cdn.example.com/shop-banner.webp", 200, 50)
-        .text("Pick an item", new Color(255, 170, 0))
-        .input("amount", "How many?", 3)
-        .button("buy", "Buy")
-        .button("cancel", "Cancel")
-        .build());
-```
-
-### `screen_close` <span class="badge s2c">S → C</span>
-
-`ScreenClosePacket`: closes the screen with this id, ignored if it is not open.
-
-| Field | Type |
-|---|---|
-| `id` | str |
-
-### `screen_action` <span class="badge c2s">C → S</span>
-
-`ScreenActionPacket`: the player clicked a button or closed the screen. The screen stays open after a click until the server sends `screen_close` or a new `screen`.
-
-| Field | Type | Description |
-|---|---|---|
-| `screen` | str | Screen id. |
-| `element` | str | Clicked button id, nil when closed. |
-| `inputs` | map&lt;str, str&gt; | Current text of every `INPUT`, keyed by element id. |
-| `closed` | bool | Player closed the screen. |
-
-```java
-api.on(ScreenActionPacket.class, (player, action) -> {
-    if ("shop".equals(action.screen()) && "buy".equals(action.element())) {
-        buy(player, action.inputs().get("amount"));
-        player.send(new ScreenClosePacket("shop"));
-    }
-});
-```
-
-## Glow, cooldowns, waypoints and teams
-
-### `glow` <span class="badge s2c">S → C</span>
-
-`GlowPacket`: outlines a player in a colour, for this client only. Sending it again changes the colour. Needs Minecraft 1.17 or newer on the client.
-
-| Field | Type | Description |
-|---|---|---|
-| `player` | str (UUID) | Player that should glow. |
-| `color` | `{ r, g, b }` | Outline colour. |
-
-`glow_remove` (`GlowRemovePacket(player)`) removes one glow, `glow_reset` (`GlowResetPacket()`) removes all of them.
-
-```java
-player.send(new GlowPacket(enemy.getUniqueId(), new Color(255, 85, 85)));
-```
-
-### `cooldown` <span class="badge s2c">S → C</span>
-
-`CooldownPacket`: shows a timer in the client's Cooldowns HUD. Sending it again with the same `id` restarts it. The player can move the HUD in the HUD editor.
-
-| Field | Type | Description |
-|---|---|---|
-| `id` | str | Used to restart or remove the cooldown. |
-| `name` | str | Text next to the timer. |
-| `durationMillis` | int | Run time in milliseconds. |
-| `icon` | str \| nil | Item id shown as icon, e.g. `"minecraft:ender_pearl"`. |
-
-`cooldown_remove` (`CooldownRemovePacket(id)`) and `cooldown_reset` (`CooldownResetPacket()`) clear them early.
-
-```java
-player.send(new CooldownPacket("pearl", "Ender Pearl", 15_000, "minecraft:ender_pearl"));
-```
-
-### `waypoint` <span class="badge s2c">S → C</span>
-
-`WaypointPacket`: adds a waypoint with name and distance to the client's waypoint display. Sending it again with the same `id` replaces it. Server waypoints are never saved on the client.
-
-| Field | Type | Description |
-|---|---|---|
-| `id` | str | Used to replace or remove the waypoint. |
-| `name` | str | Waypoint name. |
-| `coordinates` | `{ x, y, z }` | Position. |
-| `dimension` | `"OVERWORLD"` \| `"NETHER"` \| `"END"` | Dimension it belongs to. |
-| `color` | `{ r, g, b }` | Waypoint colour. |
-
-`waypoint_remove` (`WaypointRemovePacket(id)`) and `waypoint_reset` (`WaypointResetPacket()`) remove them.
-
-### `team` <span class="badge s2c">S → C</span>
-
-`TeamPacket`: replaces the player's team. Every teammate gets a coloured marker with name and distance that stays visible through walls. While a teammate is loaded the marker follows them, otherwise it stays at `location`, so resend the team to move far away teammates. An empty list clears the team.
-
-| Field | Type | Description |
-|---|---|---|
-| `members` | `TeamMember[]` | `{ player: UUID, name: str, color: { r, g, b }, location: { x, y, z } \| nil }` |
-
-```java
-player.send(new TeamPacket(List.of(new TeamMember(mate.getUniqueId(), mate.getName(), new Color(85, 170, 255), null))));
-```
-
-## Rules and anticheat
-
-### `server_rules` <span class="badge s2c">S → C</span>
-
-`ServerRulesPacket`: rules the client enforces on this server. They are dropped when the player leaves.
-
-| Field | Type | Description |
-|---|---|---|
-| `maxBrightness` | float \| nil | Highest gamma the client may use, `1.0` is vanilla "Bright". Also caps the client's fullbright. `nil` leaves it alone. |
-| `disableChunkReload` | bool | Blocks F3+A. |
-
-```java
-player.send(new ServerRulesPacket(1.0, true));
-```
-
-### `packet_enrichment` <span class="badge s2c">S → C</span>
-
-`PacketEnrichmentPacket`: turns `player_action` reports on or off for this player. Off until the server enables it.
-
-| Field | Type | Description |
-|---|---|---|
-| `enabled` | bool | `true` to receive `player_action`. |
-
-### `player_action` <span class="badge c2s">C → S</span>
-
-`PlayerActionPacket`: sent by the client for every attack and whenever the chat or an inventory opens or closes, while `packet_enrichment` is on. Every report carries the player's state at that moment.
-
-| Field | Type | Description |
-|---|---|---|
-| `action` | `"ATTACK"` \| `"CHAT_OPEN"` \| `"CHAT_CLOSE"` \| `"INVENTORY_OPEN"` \| `"INVENTORY_CLOSE"` | What happened. |
-| `target` | str (UUID) \| nil | Attacked entity for `ATTACK`. |
-| `reach` | float | Eye to hit point distance for `ATTACK`, otherwise `0`. |
-| `position` | `{ x, y, z }` | Player position. |
-| `yaw`, `pitch` | float | Head rotation in degrees. |
-| `sneaking`, `sprinting` | bool | Movement state. |
-
-```java
-player.send(new PacketEnrichmentPacket(true));
-api.on(PlayerActionPacket.class, (nrc, action) -> {
-    if (action.action() == PlayerAction.ATTACK && action.reach() > 3.1) {
-        flag(nrc, "reach " + action.reach());
-    }
-});
-```
-
-### `border` <span class="badge s2c">S → C</span>
-
-`BorderPacket`: draws a coloured wall around an area, for example an arena. It only draws, movement is not blocked. Sending it again with the same `id` replaces it.
-
-| Field | Type | Description |
-|---|---|---|
-| `id` | str | Used to replace or remove the border. |
-| `dimension` | `"OVERWORLD"` \| `"NETHER"` \| `"END"` | Dimension it belongs to. |
-| `min`, `max` | `{ x, y, z }` | Opposite corners, `y` is ignored. |
-| `color` | `{ r, g, b }` | Wall colour. |
-
-`border_remove` (`BorderRemovePacket(id)`) and `border_reset` (`BorderResetPacket()`) remove them.
+?> Proxies or standalone anticheats can depend on `ultris-core` only and call `PacketCodec.decode(bytes)` on raw `ultris:nrc` messages.
 
 ## Removing things
 
-Everything a server adds is dropped when the player leaves the server. To undo it earlier:
+Everything a server adds is dropped when the player leaves. To undo it earlier:
 
 | Added with | Removed with |
 |---|---|
@@ -388,7 +377,7 @@ Everything a server adds is dropped when the player leaves the server. To undo i
 
 ## Registering your own packets
 
-Both server and client must know the type id. Annotate the record and register it once, before the first message:
+Server and client must both know the type id. Annotate the record and register it once, before the first message:
 
 ```java
 @NrcPacket("myplugin:party_invite")
@@ -397,4 +386,4 @@ public record PartyInvitePacket(String from, UUID partyId) implements Packet {}
 PacketRegistry.register(PartyInvitePacket.class);
 ```
 
-Without an argument the id is the snake_case class name minus `Packet`. Namespace custom ids to avoid collisions with future built-in packets.
+Without an argument the id is the snake_case class name minus `Packet` (`ModuleDeactivatePacket` → `module_deactivate`). Namespace custom ids so they never collide with future built-in packets. Registering a second class under a taken id throws.

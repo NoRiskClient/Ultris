@@ -1,8 +1,8 @@
 # Architecture
 
-## How it is loader and version independent
+## Overview
 
-The core library **touches nothing from Minecraft**. It depends only on standard Java and a MessagePack library. Everything Minecraft-specific is behind a clean single-method outbound SPI adapter, and logging goes through `java.util.logging` so no logging library is shipped.
+Core **touches nothing from Minecraft**. It depends on Java 17 and a MessagePack library only. Everything Minecraft-specific sits behind the one-method `Platform` interface. Logging uses `java.util.logging`, so no logging library is shipped.
 
 ```mermaid
 flowchart TD
@@ -48,48 +48,29 @@ flowchart TD
     B & V & BC & F & NF & FO -- events --> API
 ```
 
-### Modular Core Architecture
+## Core subsystems
 
-The core is structured into focused subsystem managers behind the `UltrisApi` facade:
-- **`SessionManager`**: Manages active `NrcPlayer` instances and join/quit lifecycle listeners safely using thread-safe collections (`ConcurrentHashMap`, `CopyOnWriteArrayList`).
-- **`RequestTracker`**: Coordinates asynchronous request-response correlation IDs and timeouts.
-- **`PacketDispatcher`**: Dispatches canonical packet records to registered listeners with exception isolation.
-- **`HandshakeHandler`**: Sends `handshake` when the channel is registered, validates the client's `handshake_response`, and rejects unsupported protocol versions with a log warning.
-- **`VersionedPacketCodec`**: Decodes wire MessagePack envelopes to canonical domain packet records based on the player's negotiated `ProtocolVersion`.
+`internal/UltrisApiImpl` implements the `UltrisApi` facade and composes:
 
-### Loader independence
+| Class | Job |
+|---|---|
+| `SessionManager` | Maps UUID to accepted `NrcPlayer` sessions (`ConcurrentHashMap`). |
+| `HandshakeHandler` | Sends `handshake` on channel registration, checks `handshake_response`, rejects unsupported versions with a log warning, completes pending `getNrcPlayer` futures (10 s timeout). |
+| `RequestTracker` | Maps request ids to pending futures, 30 s timeout. |
+| `PacketDispatcher` | Calls registered handlers per packet class, catches and logs their exceptions. |
+| `PacketCodec`, `VersionedPacketCodec`, `ProtocolVersion` | Encode and decode envelopes for the session's negotiated protocol version. Only `V1` exists. |
+| `ChannelPoller` | Tick poll for loaders without a channel-registered event (NeoForge, Forge). |
 
-- Plugin messages (`CustomPayload`) exist on **every** server implementation and every proxy. They are the only Minecraft feature the API relies on.
-- `Platform` is the outbound adapter: `send(UUID, byte[])`. A platform module implements it and pushes incoming events into the core. That is the entire surface between core and Minecraft.
-- Core is compiled for Java 17 with no Minecraft, Bukkit, Velocity or Fabric class on its classpath, so it can never break when one of them changes.
+## Loader and version independence
 
-### Version independence
+- **One Minecraft feature.** Plugin messages exist on every server and proxy. They are all Ultris relies on.
+- **One interface.** `Platform.send(UUID, byte[])` goes out, three hooks come in. That is the whole surface between core and Minecraft.
+- **The wire.** Payloads are MessagePack maps with string keys, not Minecraft's `FriendlyByteBuf` layout. Vanilla sees an opaque byte array, identical on 1.8.9 and 26.x.
+- **Core.** No Minecraft, Bukkit, Velocity or Fabric class on its classpath, so a Minecraft update cannot break it.
+- **Adapters.** Each is bound to its platform API. See [version ranges](platforms.md#version-ranges).
+- **The protocol** is negotiated in the [handshake](protocol.md#handshake), so an old client and a new server know where they stand instead of failing on a broken packet.
 
-Version independence works at three layers. Each one is independent of the others, so a break in one never spreads.
-
-**1. The wire.** Payloads are MessagePack maps with string keys, not Minecraft's `FriendlyByteBuf` layout. Vanilla only sees an opaque byte array on a named channel. The bytes are identical on 1.8.9 and 26.x.
-
-**2. Core.** No Minecraft class on the classpath. Cannot break on a Minecraft update by construction. Version negotiation routes envelopes through versioned codecs into canonical domain records.
-
-**3. Adapters.** Each adapter is bound to its *platform API*, and how far that reaches depends on the platform:
-
-| Adapter | Bound to | Range from one jar | Why |
-|---|---|---|---|
-| bukkit | Bukkit API | 1.13 to latest | The calls used have not changed since 1.7. Compiled against 1.20.4 so Java 17 servers still load it. |
-| velocity | Velocity API 3 | all Velocity 3.x | Proxy API, no Minecraft version involved. |
-| bungeecord | Bungee API | all | Proxy API, handles both modern and legacy register tags. |
-| fabric | intermediary names | 1.21 to latest | Loom remaps to intermediary, which survives Mojang renames such as `ResourceLocation` to `Identifier`. Six Minecraft members used, all stable since 1.21. |
-| neoforge | Mojang names | 1.21.11 to latest | NeoForge runs with Mojang names, so a class rename breaks the jar. `Identifier` exists from 1.21.11. |
-| forge | Mojang names | 1.21.10 until the `Identifier` rename lands in Forge | Same as NeoForge, one line to update when it happens. |
-
-The protocol itself is negotiated in the handshake through `PROTOCOL_VERSION` and `SUPPORTED_PROTOCOL_VERSIONS`, so an old client and a new server always know where they stand instead of failing on a broken packet.
-
-### Why MessagePack
-
-- Binary, compact, schema-less, one map per packet.
-- Field names on the wire, so adding a field never breaks older peers.
-- Libraries for every language the client side might use (Kotlin/JVM, Rust, TypeScript).
-- Trivially inspectable in debugging compared to hand-rolled byte layouts.
+Why MessagePack: binary and compact, one map per packet, field names on the wire so new fields never break older peers, libraries for every client language (Kotlin/JVM, Rust, TypeScript), easy to inspect.
 
 ## Repository layout
 
@@ -110,7 +91,7 @@ gradle/libs.versions.toml   every dependency version in one place
 
 ```bash
 ./gradlew build              # all modules → */build/libs
-./gradlew publish            # to maven.norisk.gg, needs NORISK_NEXUS_USERNAME / _PASSWORD
+./gradlew publish            # to maven.norisk.gg/repository/maven-releases
 ```
 
-Jars land in `<module>/build/libs/ultris-<module>-<v>.jar`, loader jars in `<loader>/<mc>/build/libs/ultris-<loader>-<mc>-<v>.jar`. The `-thin` and `-dev-all` variants are intermediate outputs, ship the plain one.
+Jars land in `<module>/build/libs/ultris-<module>-<v>.jar`, loader jars in `<loader>/<mc>/build/libs/ultris-<loader>-<mc>-<v>.jar`. Ship the plain jar, not `-thin` or `-dev-all`. `publish` reads credentials from `NORISK_NEXUS_USERNAME` / `NORISK_NEXUS_PASSWORD` or the Gradle properties `noriskMavenUsername` / `noriskMavenPassword`.
