@@ -39,6 +39,10 @@ public final class NrcForgePlayer {
         return handle.handshake();
     }
 
+    public boolean hasNrcPlus() {
+        return handle.hasNrcPlus();
+    }
+
     public CompletableFuture<List<InstalledMod>> mods() {
         return handle.mods();
     }

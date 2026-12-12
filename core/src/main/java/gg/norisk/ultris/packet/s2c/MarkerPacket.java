@@ -7,8 +7,9 @@ import gg.norisk.ultris.packet.model.Dimension;
 import gg.norisk.ultris.packet.model.Coordinates;
 
 /**
- * Shows a coloured marker with its distance at a position in a dimension, for example to
- * point at an objective. Markers are removed when the player leaves the server.
+ * Shows a beacon beam in the marker colour at a position in a dimension, for example to
+ * point at an objective. Sending a marker at the same block again recolours it. Markers are
+ * removed when the player leaves the server.
  *
  * @param coordinates position of the marker in world coordinates
  * @param dimension   dimension the marker belongs to

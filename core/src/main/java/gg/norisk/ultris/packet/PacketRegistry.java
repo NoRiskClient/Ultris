@@ -19,6 +19,22 @@ import gg.norisk.ultris.packet.s2c.ScreenClosePacket;
 import gg.norisk.ultris.packet.s2c.ScreenPacket;
 import gg.norisk.ultris.packet.s2c.ToastPacket;
 import gg.norisk.ultris.packet.s2c.WheelPacket;
+import gg.norisk.ultris.packet.s2c.BorderPacket;
+import gg.norisk.ultris.packet.s2c.BorderRemovePacket;
+import gg.norisk.ultris.packet.s2c.BorderResetPacket;
+import gg.norisk.ultris.packet.s2c.CooldownPacket;
+import gg.norisk.ultris.packet.s2c.CooldownRemovePacket;
+import gg.norisk.ultris.packet.s2c.CooldownResetPacket;
+import gg.norisk.ultris.packet.s2c.GlowPacket;
+import gg.norisk.ultris.packet.s2c.GlowRemovePacket;
+import gg.norisk.ultris.packet.s2c.GlowResetPacket;
+import gg.norisk.ultris.packet.s2c.PacketEnrichmentPacket;
+import gg.norisk.ultris.packet.s2c.ServerRulesPacket;
+import gg.norisk.ultris.packet.s2c.TeamPacket;
+import gg.norisk.ultris.packet.s2c.WaypointPacket;
+import gg.norisk.ultris.packet.s2c.WaypointRemovePacket;
+import gg.norisk.ultris.packet.s2c.WaypointResetPacket;
+import gg.norisk.ultris.packet.c2s.PlayerActionPacket;
 
 import java.io.File;
 import java.lang.reflect.Modifier;
@@ -54,7 +70,23 @@ public final class PacketRegistry {
             InstalledModsResponsePacket.class,
             ScreenPacket.class,
             ScreenClosePacket.class,
-            ScreenActionPacket.class
+            ScreenActionPacket.class,
+            GlowPacket.class,
+            GlowRemovePacket.class,
+            GlowResetPacket.class,
+            CooldownPacket.class,
+            CooldownRemovePacket.class,
+            CooldownResetPacket.class,
+            WaypointPacket.class,
+            WaypointRemovePacket.class,
+            WaypointResetPacket.class,
+            TeamPacket.class,
+            ServerRulesPacket.class,
+            PacketEnrichmentPacket.class,
+            PlayerActionPacket.class,
+            BorderPacket.class,
+            BorderRemovePacket.class,
+            BorderResetPacket.class
     );
 
     static {

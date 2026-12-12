@@ -4,12 +4,24 @@ import gg.norisk.ultris.bukkit.UltrisBukkitApi;
 import gg.norisk.ultris.bukkit.NrcBukkitPlayer;
 import gg.norisk.ultris.packet.c2s.AckPacket;
 import gg.norisk.ultris.packet.c2s.InputbarResponsePacket;
+import gg.norisk.ultris.packet.c2s.PlayerActionPacket;
 import gg.norisk.ultris.packet.c2s.ScreenActionPacket;
 import gg.norisk.ultris.packet.model.Coordinates;
 import gg.norisk.ultris.packet.model.Dimension;
 import gg.norisk.ultris.packet.model.Module;
+import gg.norisk.ultris.packet.model.TeamMember;
 import gg.norisk.ultris.packet.model.ToastType;
+import gg.norisk.ultris.packet.s2c.BorderPacket;
+import gg.norisk.ultris.packet.s2c.BorderResetPacket;
+import gg.norisk.ultris.packet.s2c.CooldownPacket;
+import gg.norisk.ultris.packet.s2c.GlowPacket;
+import gg.norisk.ultris.packet.s2c.GlowResetPacket;
 import gg.norisk.ultris.packet.s2c.MarkerPacket;
+import gg.norisk.ultris.packet.s2c.PacketEnrichmentPacket;
+import gg.norisk.ultris.packet.s2c.ServerRulesPacket;
+import gg.norisk.ultris.packet.s2c.TeamPacket;
+import gg.norisk.ultris.packet.s2c.WaypointPacket;
+import gg.norisk.ultris.packet.s2c.WaypointResetPacket;
 import gg.norisk.ultris.packet.s2c.GamemodePacket;
 import gg.norisk.ultris.packet.s2c.InputbarPacket;
 import gg.norisk.ultris.packet.s2c.ModuleDeactivatePacket;
@@ -42,6 +54,7 @@ public final class UltrisExamplePlugin extends JavaPlugin implements Listener {
         api.on(InputbarResponsePacket.class, (player, response) ->
                 getLogger().info(player.uuid() + " answered an inputbar outside of a request: " + response));
         api.on(ScreenActionPacket.class, this::screenAction);
+        api.on(PlayerActionPacket.class, (player, action) -> getLogger().info(player.uuid() + " " + action));
     }
 
     @EventHandler
@@ -56,7 +69,7 @@ public final class UltrisExamplePlugin extends JavaPlugin implements Listener {
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (args.length == 0) {
-            sender.sendMessage("/nrcapi <toast|gamemode|modules|wheel|inputbar|marker|mods|screen|all>");
+            sender.sendMessage("/nrcapi <toast|gamemode|modules|wheel|inputbar|marker|mods|screen|plus|glow|cooldown|waypoint|team|rules|enrich|border|reset|all>");
             return true;
         }
         if (!(sender instanceof Player bukkitPlayer)) {
@@ -83,6 +96,22 @@ public final class UltrisExamplePlugin extends JavaPlugin implements Listener {
                     case "marker" -> marker(player);
                     case "mods" -> player.mods().thenAccept(mods -> mods.forEach(mod -> sender.sendMessage(mod.id() + " " + mod.version() + " " + mod.type())));
                     case "screen" -> screen(player);
+                    case "plus" -> sender.sendMessage("NoRisk Client+: " + player.hasNrcPlus());
+                    case "glow" -> glow(player);
+                    case "cooldown" -> player.send(new CooldownPacket("pearl", "Ender Pearl", 15_000, "minecraft:ender_pearl"));
+                    case "waypoint" -> player.send(new WaypointPacket("spawn", "Spawn", coordinates(player.player().getWorld().getSpawnLocation()), dimension(player.player()), new Color(85, 255, 85)));
+                    case "team" -> team(player);
+                    case "rules" -> player.send(new ServerRulesPacket(1.0, true));
+                    case "enrich" -> player.send(new PacketEnrichmentPacket(true));
+                    case "border" -> border(player);
+                    case "reset" -> {
+                        player.send(new GlowResetPacket());
+                        player.send(new WaypointResetPacket());
+                        player.send(new TeamPacket(List.of()));
+                        player.send(new ServerRulesPacket(null, false));
+                        player.send(new PacketEnrichmentPacket(false));
+                        player.send(new BorderResetPacket());
+                    }
                     case "all" -> {
                         toast(player);
                         player.send(new GamemodePacket("Bedwars"));
@@ -139,6 +168,42 @@ public final class UltrisExamplePlugin extends JavaPlugin implements Listener {
         }
         String name = action.inputs() == null ? "" : action.inputs().getOrDefault("name", "");
         getServer().getScheduler().runTask(this, () -> player.player().sendMessage("Hello " + name));
+    }
+
+    private void glow(NrcBukkitPlayer player) {
+        for (Player other : getServer().getOnlinePlayers()) {
+            if (!other.equals(player.player())) {
+                player.send(new GlowPacket(other.getUniqueId(), new Color(255, 85, 85)));
+            }
+        }
+    }
+
+    private void team(NrcBukkitPlayer player) {
+        List<TeamMember> members = getServer().getOnlinePlayers().stream()
+                .filter(other -> !other.equals(player.player()))
+                .map(other -> new TeamMember(other.getUniqueId(), other.getName(), new Color(85, 170, 255), coordinates(other.getLocation())))
+                .toList();
+        player.send(new TeamPacket(members));
+    }
+
+    private void border(NrcBukkitPlayer player) {
+        Location center = player.player().getLocation();
+        player.send(new BorderPacket("arena", dimension(player.player()),
+                new Coordinates(center.getBlockX() - 16, 0, center.getBlockZ() - 16),
+                new Coordinates(center.getBlockX() + 16, 0, center.getBlockZ() + 16),
+                new Color(255, 85, 85)));
+    }
+
+    private Coordinates coordinates(Location location) {
+        return new Coordinates(location.getX(), location.getY(), location.getZ());
+    }
+
+    private Dimension dimension(Player player) {
+        return switch (player.getWorld().getEnvironment()) {
+            case NETHER -> Dimension.NETHER;
+            case THE_END -> Dimension.END;
+            default -> Dimension.OVERWORLD;
+        };
     }
 
     private void marker(NrcBukkitPlayer player) {

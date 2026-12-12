@@ -26,6 +26,7 @@ All Java classes live in `gg.norisk.ultris.packet.s2c` / `.c2s` / `.model`, are 
 | `clientVersion` | str | NoRisk Client version. |
 | `minecraftVersion` | str | e.g. `"1.21.11"`, `"1.8.9"`. |
 | `loader` | str | `"fabric"`, `"forge"`, `"neoforge"`, … |
+| `nrcPlus` | bool | Whether the player has NoRisk Client+. `false` for clients that don't send it. Read it with `NrcPlayer.hasNrcPlus()`. |
 
 ### `ack` <span class="badge c2s">C → S</span>
 
@@ -120,7 +121,7 @@ player.request(new InputbarPacket("Nickname", "Type here", 16), InputbarResponse
 
 ### `marker` <span class="badge s2c">S → C</span>
 
-`MarkerPacket`: shows a coloured marker with its distance at a position in a dimension. Markers are removed when the player leaves the server.
+`MarkerPacket`: shows a vanilla beacon beam in the marker colour at a position in a dimension. Sending a marker at the same block again recolours it. Markers are removed when the player leaves the server.
 
 | Field | Java | Wire |
 |---|---|---|
@@ -236,6 +237,124 @@ api.on(ScreenActionPacket.class, (player, action) -> {
     }
 });
 ```
+
+## Glow, cooldowns, waypoints and teams
+
+### `glow` <span class="badge s2c">S → C</span>
+
+`GlowPacket`: outlines a player in a colour, for this client only. Sending it again changes the colour. Needs Minecraft 1.17 or newer on the client.
+
+| Field | Type | Description |
+|---|---|---|
+| `player` | str (UUID) | Player that should glow. |
+| `color` | `{ r, g, b }` | Outline colour. |
+
+`glow_remove` (`GlowRemovePacket(player)`) removes one glow, `glow_reset` (`GlowResetPacket()`) removes all of them.
+
+```java
+player.send(new GlowPacket(enemy.getUniqueId(), new Color(255, 85, 85)));
+```
+
+### `cooldown` <span class="badge s2c">S → C</span>
+
+`CooldownPacket`: shows a timer in the client's Cooldowns HUD. Sending it again with the same `id` restarts it. The player can move the HUD in the HUD editor.
+
+| Field | Type | Description |
+|---|---|---|
+| `id` | str | Used to restart or remove the cooldown. |
+| `name` | str | Text next to the timer. |
+| `durationMillis` | int | Run time in milliseconds. |
+| `icon` | str \| nil | Item id shown as icon, e.g. `"minecraft:ender_pearl"`. |
+
+`cooldown_remove` (`CooldownRemovePacket(id)`) and `cooldown_reset` (`CooldownResetPacket()`) clear them early.
+
+```java
+player.send(new CooldownPacket("pearl", "Ender Pearl", 15_000, "minecraft:ender_pearl"));
+```
+
+### `waypoint` <span class="badge s2c">S → C</span>
+
+`WaypointPacket`: adds a waypoint with name and distance to the client's waypoint display. Sending it again with the same `id` replaces it. Server waypoints are never saved on the client.
+
+| Field | Type | Description |
+|---|---|---|
+| `id` | str | Used to replace or remove the waypoint. |
+| `name` | str | Waypoint name. |
+| `coordinates` | `{ x, y, z }` | Position. |
+| `dimension` | `"OVERWORLD"` \| `"NETHER"` \| `"END"` | Dimension it belongs to. |
+| `color` | `{ r, g, b }` | Waypoint colour. |
+
+`waypoint_remove` (`WaypointRemovePacket(id)`) and `waypoint_reset` (`WaypointResetPacket()`) remove them.
+
+### `team` <span class="badge s2c">S → C</span>
+
+`TeamPacket`: replaces the player's team. Every teammate gets a coloured marker with name and distance that stays visible through walls. While a teammate is loaded the marker follows them, otherwise it stays at `location`, so resend the team to move far away teammates. An empty list clears the team.
+
+| Field | Type | Description |
+|---|---|---|
+| `members` | `TeamMember[]` | `{ player: UUID, name: str, color: { r, g, b }, location: { x, y, z } \| nil }` |
+
+```java
+player.send(new TeamPacket(List.of(new TeamMember(mate.getUniqueId(), mate.getName(), new Color(85, 170, 255), null))));
+```
+
+## Rules and anticheat
+
+### `server_rules` <span class="badge s2c">S → C</span>
+
+`ServerRulesPacket`: rules the client enforces on this server. They are dropped when the player leaves.
+
+| Field | Type | Description |
+|---|---|---|
+| `maxBrightness` | float \| nil | Highest gamma the client may use, `1.0` is vanilla "Bright". Also caps the client's fullbright. `nil` leaves it alone. |
+| `disableChunkReload` | bool | Blocks F3+A. |
+
+```java
+player.send(new ServerRulesPacket(1.0, true));
+```
+
+### `packet_enrichment` <span class="badge s2c">S → C</span>
+
+`PacketEnrichmentPacket`: turns `player_action` reports on or off for this player. Off until the server enables it.
+
+| Field | Type | Description |
+|---|---|---|
+| `enabled` | bool | `true` to receive `player_action`. |
+
+### `player_action` <span class="badge c2s">C → S</span>
+
+`PlayerActionPacket`: sent by the client for every attack and whenever the chat or an inventory opens or closes, while `packet_enrichment` is on. Every report carries the player's state at that moment.
+
+| Field | Type | Description |
+|---|---|---|
+| `action` | `"ATTACK"` \| `"CHAT_OPEN"` \| `"CHAT_CLOSE"` \| `"INVENTORY_OPEN"` \| `"INVENTORY_CLOSE"` | What happened. |
+| `target` | str (UUID) \| nil | Attacked entity for `ATTACK`. |
+| `reach` | float | Eye to hit point distance for `ATTACK`, otherwise `0`. |
+| `position` | `{ x, y, z }` | Player position. |
+| `yaw`, `pitch` | float | Head rotation in degrees. |
+| `sneaking`, `sprinting` | bool | Movement state. |
+
+```java
+player.send(new PacketEnrichmentPacket(true));
+api.on(PlayerActionPacket.class, (nrc, action) -> {
+    if (action.action() == PlayerAction.ATTACK && action.reach() > 3.1) {
+        flag(nrc, "reach " + action.reach());
+    }
+});
+```
+
+### `border` <span class="badge s2c">S → C</span>
+
+`BorderPacket`: draws a coloured wall around an area, for example an arena. It only draws, movement is not blocked. Sending it again with the same `id` replaces it.
+
+| Field | Type | Description |
+|---|---|---|
+| `id` | str | Used to replace or remove the border. |
+| `dimension` | `"OVERWORLD"` \| `"NETHER"` \| `"END"` | Dimension it belongs to. |
+| `min`, `max` | `{ x, y, z }` | Opposite corners, `y` is ignored. |
+| `color` | `{ r, g, b }` | Wall colour. |
+
+`border_remove` (`BorderRemovePacket(id)`) and `border_reset` (`BorderResetPacket()`) remove them.
 
 ## Registering your own packets
 

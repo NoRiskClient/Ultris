@@ -7,6 +7,17 @@ import gg.norisk.ultris.packet.c2s.HandshakeResponsePacket;
 import gg.norisk.ultris.packet.c2s.InputbarResponsePacket;
 import gg.norisk.ultris.packet.c2s.InstalledModsResponsePacket;
 import gg.norisk.ultris.packet.c2s.ScreenActionPacket;
+import gg.norisk.ultris.packet.c2s.PlayerActionPacket;
+import gg.norisk.ultris.packet.model.PlayerAction;
+import gg.norisk.ultris.packet.model.TeamMember;
+import gg.norisk.ultris.packet.s2c.BorderPacket;
+import gg.norisk.ultris.packet.s2c.CooldownPacket;
+import gg.norisk.ultris.packet.s2c.GlowPacket;
+import gg.norisk.ultris.packet.s2c.GlowResetPacket;
+import gg.norisk.ultris.packet.s2c.PacketEnrichmentPacket;
+import gg.norisk.ultris.packet.s2c.ServerRulesPacket;
+import gg.norisk.ultris.packet.s2c.TeamPacket;
+import gg.norisk.ultris.packet.s2c.WaypointPacket;
 import gg.norisk.ultris.packet.model.InstalledMod;
 import gg.norisk.ultris.packet.model.ModType;
 import gg.norisk.ultris.packet.model.UiElementType;
@@ -57,7 +68,7 @@ class UltrisApiTest {
 
     @Test
     void builtInPacketsAreRegisteredWithoutClasspathScanning() {
-        assertEquals(18, PacketRegistry.types().size());
+        assertEquals(34, PacketRegistry.types().size());
         assertEquals("handshake_response", PacketRegistry.typeOf(HandshakeResponsePacket.class));
         assertEquals("marker", PacketRegistry.typeOf(MarkerPacket.class));
         assertEquals("module_activate", PacketRegistry.typeOf(ModuleActivatePacket.class));
@@ -73,7 +84,7 @@ class UltrisApiTest {
 
         CompletableFuture<Optional<NrcPlayer>> playerFuture = api.getNrcPlayer(uuid);
         CompletableFuture<Boolean> isNrcFuture = api.isNrcPlayer(uuid);
-        api.handleMessage(uuid, fromClient(null, new HandshakeResponsePacket(1, "3.0.0", "1.21.11", "fabric")));
+        api.handleMessage(uuid, fromClient(null, new HandshakeResponsePacket(1, "3.0.0", "1.21.11", "fabric", false)));
 
         assertTrue(isNrcFuture.get());
         assertTrue(playerFuture.get().isPresent());
@@ -84,7 +95,7 @@ class UltrisApiTest {
     void handshakeRejectsUnsupportedProtocolSilently() throws Exception {
         int before = sent.size();
         CompletableFuture<Boolean> isNrcFuture = api.isNrcPlayer(uuid);
-        api.handleMessage(uuid, fromClient(null, new HandshakeResponsePacket(99, "9.9.9", "1.21.11", "fabric")));
+        api.handleMessage(uuid, fromClient(null, new HandshakeResponsePacket(99, "9.9.9", "1.21.11", "fabric", false)));
         assertFalse(isNrcFuture.get());
         assertEquals(before, sent.size());
     }
@@ -101,7 +112,7 @@ class UltrisApiTest {
 
     @Test
     void getNrcForAlreadyHandshakedPlayerReturnsCompletedFuture() throws Exception {
-        api.handleMessage(uuid, fromClient(null, new HandshakeResponsePacket(1, "3.0.0", "1.21.11", "fabric")));
+        api.handleMessage(uuid, fromClient(null, new HandshakeResponsePacket(1, "3.0.0", "1.21.11", "fabric", false)));
         assertTrue(api.getNrcPlayer(uuid).get().isPresent());
         assertTrue(api.isNrcPlayer(uuid).get());
     }
@@ -117,7 +128,7 @@ class UltrisApiTest {
 
     @Test
     void requestResponseRoundtripAndEventDispatch() throws Exception {
-        api.handleMessage(uuid, fromClient(null, new HandshakeResponsePacket(1, "3.0.0", "1.8.9", "forge")));
+        api.handleMessage(uuid, fromClient(null, new HandshakeResponsePacket(1, "3.0.0", "1.8.9", "forge", false)));
         NrcPlayer player = api.getNrcPlayer(uuid).get().orElseThrow();
 
         CompletableFuture<InputbarResponsePacket> future = player.request(new InputbarPacket("Name?", "", 16), InputbarResponsePacket.class);
@@ -153,7 +164,7 @@ class UltrisApiTest {
 
     @Test
     void modsAreRequestedFromTheClient() throws Exception {
-        api.handleMessage(uuid, fromClient(null, new HandshakeResponsePacket(1, "3.0.0", "1.21.11", "fabric")));
+        api.handleMessage(uuid, fromClient(null, new HandshakeResponsePacket(1, "3.0.0", "1.21.11", "fabric", false)));
         NrcPlayer player = api.getNrcPlayer(uuid).get().orElseThrow();
 
         CompletableFuture<List<InstalledMod>> mods = player.mods();
@@ -194,5 +205,38 @@ class UltrisApiTest {
 
         ScreenActionPacket action = new ScreenActionPacket("shop", "buy", Map.of("amount", "2"), false);
         assertEquals(action, PacketCodec.decode(PacketCodec.encode(null, action)).data());
+    }
+
+    @Test
+    void nrcPlusComesFromTheHandshakeAndDefaultsToFalseForOldClients() throws Exception {
+        api.handleMessage(uuid, fromClient(null, new HandshakeResponsePacket(1, "3.0.0", "1.21.11", "fabric", true)));
+        assertTrue(api.getNrcPlayer(uuid).get().orElseThrow().hasNrcPlus());
+
+        ObjectMapper mapper = new ObjectMapper(new MessagePackFactory());
+        byte[] old = mapper.writeValueAsBytes(Map.of(
+                "type", "handshake_response",
+                "data", Map.of("protocolVersion", 1, "clientVersion", "3.0.0", "minecraftVersion", "1.21.11", "loader", "fabric")));
+        HandshakeResponsePacket response = assertInstanceOf(HandshakeResponsePacket.class, PacketCodec.decode(old).data());
+        assertFalse(response.nrcPlus());
+    }
+
+    @Test
+    void featurePacketsRoundtrip() throws Exception {
+        List<Packet> packets = List.of(
+                new GlowPacket(UUID.randomUUID(), new Color(255, 0, 0)),
+                new GlowResetPacket(),
+                new CooldownPacket("pearl", "Ender Pearl", 15_000, "minecraft:ender_pearl"),
+                new WaypointPacket("base", "Base", new Coordinates(1, 64, 2), Dimension.OVERWORLD, new Color(0, 255, 0)),
+                new TeamPacket(List.of(new TeamMember(UUID.randomUUID(), "Steve", new Color(0, 0, 255), null))),
+                new ServerRulesPacket(1.0, true),
+                new ServerRulesPacket(null, false),
+                new PacketEnrichmentPacket(true),
+                new BorderPacket("arena", Dimension.OVERWORLD, new Coordinates(-50, 0, -50), new Coordinates(50, 0, 50), new Color(255, 85, 85)),
+                new PlayerActionPacket(PlayerAction.ATTACK, UUID.randomUUID(), 2.9, new Coordinates(0, 64, 0), 90f, 10f, false, true));
+        for (Packet packet : packets) {
+            assertEquals(packet, PacketCodec.decode(PacketCodec.encode(null, packet)).data());
+        }
+        assertEquals("packet_enrichment", PacketRegistry.typeOf(PacketEnrichmentPacket.class));
+        assertEquals("glow_reset", PacketRegistry.typeOf(GlowResetPacket.class));
     }
 }

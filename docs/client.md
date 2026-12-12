@@ -10,6 +10,8 @@ Checklist for the client side (NoRisk Client or any mod that wants to speak the 
 6. **Answer requests.** If the envelope `id` is non-nil, send your reply with the **same** `id`. For `inputbar` the reply is `inputbar_response`. For anything without a dedicated answer send `ack`.
 7. **Answer `installed_mods`** with `installed_mods_response` listing every loaded mod, echoing the request `id`.
 8. **Render `screen`** as a native screen, send `screen_action` on button clicks and on close, close it on `screen_close`.
+9. **Send `nrcPlus`** in `handshake_response`.
+10. **Draw the feature packets** (`glow`, `cooldown`, `waypoint`, `team`, `border`), enforce `server_rules`, and send `player_action` only after `packet_enrichment` turned it on. Drop all of them when the player leaves.
 
 ## Kotlin sketch (kotlinx-serialization + msgpack)
 

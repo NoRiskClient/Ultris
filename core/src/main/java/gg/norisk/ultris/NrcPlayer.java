@@ -30,6 +30,10 @@ public final class NrcPlayer {
         this.api = api;
     }
 
+    public boolean hasNrcPlus() {
+        return handshake.nrcPlus();
+    }
+
     public CompletableFuture<List<InstalledMod>> mods() {
         return request(new InstalledModsPacket(), InstalledModsResponsePacket.class).thenApply(InstalledModsResponsePacket::mods);
     }

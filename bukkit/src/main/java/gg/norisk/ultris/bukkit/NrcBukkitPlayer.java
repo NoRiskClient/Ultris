@@ -37,6 +37,10 @@ public final class NrcBukkitPlayer {
         return handle.handshake();
     }
 
+    public boolean hasNrcPlus() {
+        return handle.hasNrcPlus();
+    }
+
     public CompletableFuture<List<InstalledMod>> mods() {
         return handle.mods();
     }
